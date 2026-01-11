@@ -1,0 +1,5 @@
+config SS_PROXYFS
+    tristate "SStar Proxyfs Server"
+    depends on SSTAR_DUALOS_DRIVER_LEGACY
+    default n
+

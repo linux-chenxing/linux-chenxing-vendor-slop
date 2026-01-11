@@ -1,0 +1,17 @@
+menuconfig RTL8723DU
+        tristate "MYZR for Realtek 8723DU USB WiFi"
+        depends on USB
+
+if RTL8723DU
+
+choice
+     prompt "Select driver version"
+     default RTL8723DU_V5134
+
+config RTL8723DU_V5134
+     depends on RTL8723DU
+     tristate "v5.13.4"
+
+endchoice
+endif
+

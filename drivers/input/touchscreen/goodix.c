@@ -25,6 +25,10 @@
 #include <asm/unaligned.h>
 #include "goodix.h"
 
+#ifdef CONFIG_ARCH_SSTAR
+#include <linux/gpio.h>
+#endif /* CONFIG_ARCH_SSTAR */
+
 #define GOODIX_GPIO_INT_NAME		"irq"
 #define GOODIX_GPIO_RST_NAME		"reset"
 
@@ -124,10 +128,18 @@ static const unsigned long goodix_irq_flags[] = {
 static const struct dmi_system_id nine_bytes_report[] = {
 #if defined(CONFIG_DMI) && defined(CONFIG_X86)
 	{
-		.ident = "Lenovo YogaBook",
-		/* YB1-X91L/F and YB1-X90L/F */
+		/* Lenovo Yoga Book X90F / X90L */
 		.matches = {
-			DMI_MATCH(DMI_PRODUCT_NAME, "Lenovo YB1-X9")
+			DMI_EXACT_MATCH(DMI_SYS_VENDOR, "Intel Corporation"),
+			DMI_EXACT_MATCH(DMI_PRODUCT_NAME, "CHERRYVIEW D1 PLATFORM"),
+			DMI_EXACT_MATCH(DMI_PRODUCT_VERSION, "YETI-11"),
+		}
+	},
+	{
+		/* Lenovo Yoga Book X91F / X91L */
+		.matches = {
+			/* Non exact match to match F + L versions */
+			DMI_MATCH(DMI_PRODUCT_NAME, "Lenovo YB1-X91"),
 		}
 	},
 #endif
@@ -876,7 +888,8 @@ static int goodix_add_acpi_gpio_mappings(struct goodix_ts_data *ts)
 		}
 	}
 
-	if (ts->gpio_count == 2 && ts->gpio_int_idx == 0) {
+	/* Some devices with gpio_int_idx 0 list a third unused GPIO */
+	if ((ts->gpio_count == 2 || ts->gpio_count == 3) && ts->gpio_int_idx == 0) {
 		ts->irq_pin_access_method = IRQ_PIN_ACCESS_ACPI_GPIO;
 		gpio_mapping = acpi_goodix_int_first_gpios;
 	} else if (ts->gpio_count == 2 && ts->gpio_int_idx == 1) {
@@ -892,6 +905,25 @@ static int goodix_add_acpi_gpio_mappings(struct goodix_ts_data *ts)
 		dev_info(dev, "No ACPI GpioInt resource, assuming that the GPIO order is reset, int\n");
 		ts->irq_pin_access_method = IRQ_PIN_ACCESS_ACPI_GPIO;
 		gpio_mapping = acpi_goodix_int_last_gpios;
+	} else if (ts->gpio_count == 1 && ts->gpio_int_idx == 0) {
+		/*
+		 * On newer devices there is only 1 GpioInt resource and _PS0
+		 * does the whole reset sequence for us.
+		 */
+		acpi_device_fix_up_power(ACPI_COMPANION(dev));
+
+		/*
+		 * Before the _PS0 call the int GPIO may have been in output
+		 * mode and the call should have put the int GPIO in input mode,
+		 * but the GPIO subsys cached state may still think it is
+		 * in output mode, causing gpiochip_lock_as_irq() failure.
+		 *
+		 * Add a mapping for the int GPIO to make the
+		 * gpiod_int = gpiod_get(..., GPIOD_IN) call succeed,
+		 * which will explicitly set the direction to input.
+		 */
+		ts->irq_pin_access_method = IRQ_PIN_ACCESS_NONE;
+		gpio_mapping = acpi_goodix_int_first_gpios;
 	} else {
 		dev_warn(dev, "Unexpected ACPI resources: gpio_count %d, gpio_int_idx %d\n",
 			 ts->gpio_count, ts->gpio_int_idx);
@@ -931,11 +963,46 @@ static int goodix_get_gpio_config(struct goodix_ts_data *ts)
 	struct device *dev;
 	struct gpio_desc *gpiod;
 	bool added_acpi_mappings = false;
+#ifdef CONFIG_ARCH_SSTAR
+	u32 gpio_rst;
+	u32 gpio_int;
+#endif
 
 	if (!ts->client)
 		return -EINVAL;
 	dev = &ts->client->dev;
 
+#ifdef CONFIG_ARCH_SSTAR
+	if (of_property_read_u32(dev->of_node, GOODIX_GPIO_RST_NAME, &gpio_rst))
+		return -EINVAL;
+	gpiod = gpio_to_desc(gpio_rst);
+	if (IS_ERR(gpiod)) {
+		error = PTR_ERR(gpiod);
+		if (error != -EPROBE_DEFER)
+			dev_dbg(dev, "Failed to get %s GPIO: %d\n",
+				GOODIX_GPIO_RST_NAME, error);
+		return error;
+	}
+	ts->gpiod_rst = gpiod;
+	if (error)
+		dev_err(dev, "request reset gpio failed, error : %d\n", error);
+
+	if (of_property_read_u32(dev->of_node, GOODIX_GPIO_INT_NAME, &gpio_int))
+		return -EINVAL;
+	gpiod = gpio_to_desc(gpio_int);
+	if (IS_ERR(gpiod)) {
+		error = PTR_ERR(gpiod);
+		if (error != -EPROBE_DEFER)
+			dev_dbg(dev, "Failed to get %s GPIO: %d\n",
+				GOODIX_GPIO_INT_NAME, error);
+		return error;
+	}
+	ts->gpiod_int = gpiod;
+	
+	error = devm_gpio_request(dev, gpio_rst, GOODIX_GPIO_RST_NAME);
+	error = devm_gpio_request(dev, gpio_int, GOODIX_GPIO_RST_NAME);
+
+#else
 	/*
 	 * By default we request the reset pin as input, leaving it in
 	 * high-impedance when not resetting the controller to save power.
@@ -989,6 +1056,7 @@ retry_get_irq_gpio:
 	}
 
 	ts->gpiod_rst = gpiod;
+#endif /* CONFIG_ARCH_SSTAR */
 
 	switch (ts->irq_pin_access_method) {
 	case IRQ_PIN_ACCESS_ACPI_GPIO:
@@ -1010,7 +1078,11 @@ retry_get_irq_gpio:
 	default:
 		if (ts->gpiod_int && ts->gpiod_rst) {
 			ts->reset_controller_at_probe = true;
+#ifdef CONFIG_ARCH_SSTAR
+			ts->load_cfg_from_disk = false;
+#else
 			ts->load_cfg_from_disk = true;
+#endif
 			ts->irq_pin_access_method = IRQ_PIN_ACCESS_GPIO;
 		}
 	}
@@ -1274,6 +1346,84 @@ err_release_cfg:
 	complete_all(&ts->firmware_loading_complete);
 }
 
+#ifdef CONFIG_ARCH_SSTAR
+ssize_t gtcfg_show(struct device *dev, struct device_attribute *attr, char *buf)
+{
+	int ret = 0;
+	char *srcbuf = NULL;
+	char tmpbuf[256] = {0};
+	struct goodix_ts_data *ts;
+	u8 config_ver;
+	int i, j;
+
+	ts = (struct goodix_ts_data*)dev_get_drvdata(dev);
+	if (!ts) {
+		dev_err(dev,"no driver data\n");
+		return -EINVAL;
+	}
+	srcbuf = (char*)kzalloc(256*200,GFP_KERNEL);
+	if (!srcbuf) {
+		dev_err(dev,"kzalloc tmpbuf failed\n");
+		return -ENOMEM;
+	}
+
+	ret = goodix_i2c_read(ts->client, ts->chip->config_addr, &config_ver, 1);
+	if(ret) {
+		dev_err(dev, "i2c read failed.\n");
+		goto err_free;
+	}
+
+	sprintf(tmpbuf,"ts_irqnum:%d\n",ts->client->irq);
+	strcat(srcbuf,tmpbuf);
+	sprintf(tmpbuf,"ts_intpin:%d\n",desc_to_gpio(ts->gpiod_int));
+	strcat(srcbuf,tmpbuf);
+	sprintf(tmpbuf,"ts_rstpin:%d\n",desc_to_gpio(ts->gpiod_rst));
+	strcat(srcbuf,tmpbuf);
+	sprintf(tmpbuf, "config_ver:0x%02x\nconfig:\n", config_ver);
+	strcat(srcbuf, tmpbuf);
+
+	for(i=0, j=0; i<ts->chip->config_len-1; i++) {
+		sprintf(tmpbuf, "0x%02x, ", ts->config[i]);
+		strcat(srcbuf, tmpbuf);
+		if(++j == 10) {
+			strcat(srcbuf, "\n");
+		 	j = 0;
+		}
+	}
+
+	sprintf(tmpbuf, "0x%02x\n", ts->config[i]);
+	strcat(srcbuf, tmpbuf);
+
+	ret = sprintf(buf,"%s",srcbuf);
+	kfree(srcbuf);
+
+	return ret;
+
+err_free:
+    kfree(srcbuf);
+    return ret;
+}
+
+DEVICE_ATTR(gtcfg,0444,gtcfg_show,NULL);
+
+static int goodix_ts_sysfs_init(struct goodix_ts_data *ts)
+{
+	int ret = 0;
+
+	ret = device_create_file(&ts->client->dev, &dev_attr_gtcfg);
+	if (ret) {
+		dev_err(&ts->client->dev,"gt911 device create file failed\n");
+		return ret;
+	}
+	return ret;
+}
+
+static void goodix_ts_sysfs_deinit(struct goodix_ts_data *ts)
+{
+	device_remove_file(&ts->client->dev, &dev_attr_gtcfg);
+}
+#endif
+
 static void goodix_disable_regulators(void *arg)
 {
 	struct goodix_ts_data *ts = arg;
@@ -1309,6 +1459,7 @@ static int goodix_ts_probe(struct i2c_client *client,
 	if (error)
 		return error;
 
+#ifndef CONFIG_ARCH_SSTAR
 	/* power up the controller */
 	error = regulator_enable(ts->avdd28);
 	if (error) {
@@ -1331,6 +1482,7 @@ static int goodix_ts_probe(struct i2c_client *client,
 					 goodix_disable_regulators, ts);
 	if (error)
 		return error;
+#endif /* CONFIG_ARCH_SSTAR */
 
 reset:
 	if (ts->reset_controller_at_probe) {
@@ -1390,14 +1542,20 @@ reset:
 		if (error)
 			return error;
 	}
-
+#ifdef CONFIG_ARCH_SSTAR
+	if (goodix_ts_sysfs_init(ts)) {
+		dev_err(&client->dev,"gt911 sysfs init failed\n");
+	}
+#endif
 	return 0;
 }
 
 static void goodix_ts_remove(struct i2c_client *client)
 {
 	struct goodix_ts_data *ts = i2c_get_clientdata(client);
-
+#ifdef CONFIG_ARCH_SSTAR
+	goodix_ts_sysfs_deinit(ts);
+#endif
 	if (ts->load_cfg_from_disk)
 		wait_for_completion(&ts->firmware_loading_complete);
 }
@@ -1475,8 +1633,17 @@ static int __maybe_unused goodix_resume(struct device *dev)
 	if (error)
 		return error;
 
+#ifdef CONFIG_ARCH_SSTAR
+#ifndef CONFIG_SSTAR_LOWPWR_STR
+	error = goodix_reset(ts);
+	if (error)
+		return error;
+#endif
+#endif /* CONFIG_ARCH_SSTAR */
+
 	error = goodix_i2c_read(ts->client, ts->chip->config_addr,
 				&config_ver, 1);
+
 	if (!error && config_ver != ts->config[0])
 		dev_info(dev, "Config version mismatch %d != %d, resetting controller\n",
 			 config_ver, ts->config[0]);
@@ -1486,9 +1653,11 @@ static int __maybe_unused goodix_resume(struct device *dev)
 		if (error)
 			return error;
 
+#ifndef CONFIG_ARCH_SSTAR
 		error = goodix_send_cfg(ts, ts->config, ts->chip->config_len);
 		if (error)
 			return error;
+#endif /* CONFIG_ARCH_SSTAR */
 	}
 
 	error = goodix_request_irq(ts);

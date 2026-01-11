@@ -125,6 +125,9 @@ struct virtio_device {
 	struct list_head vqs;
 	u64 features;
 	void *priv;
+	void *mem_virt;
+	u64 mem_phys;
+	u64 mem_offset;
 };
 
 static inline struct virtio_device *dev_to_virtio(struct device *_dev)

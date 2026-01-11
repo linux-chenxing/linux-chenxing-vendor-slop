@@ -1092,6 +1092,9 @@ static struct notifier_block arm_restart_nb = {
 	.priority = 128,
 };
 
+#ifdef CONFIG_ARCH_SSTAR
+void __init prom_meminit(void);
+#endif
 void __init setup_arch(char **cmdline_p)
 {
 	const struct machine_desc *mdesc = NULL;
@@ -1101,12 +1104,16 @@ void __init setup_arch(char **cmdline_p)
 		atags_vaddr = FDT_VIRT_BASE(__atags_pointer);
 
 	setup_processor();
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_BUILTIN_DTB)
+	mdesc = setup_machine_fdt(atags_vaddr);
+#else
 	if (atags_vaddr) {
 		mdesc = setup_machine_fdt(atags_vaddr);
 		if (mdesc)
 			memblock_reserve(__atags_pointer,
 					 fdt_totalsize(atags_vaddr));
 	}
+#endif
 	if (!mdesc)
 		mdesc = setup_machine_tags(atags_vaddr, __machine_arch_type);
 	if (!mdesc) {
@@ -1135,7 +1142,9 @@ void __init setup_arch(char **cmdline_p)
 	early_ioremap_init();
 
 	parse_early_param();
-
+#ifdef CONFIG_ARCH_SSTAR
+	prom_meminit();
+#endif
 #ifdef CONFIG_MMU
 	early_mm_init(mdesc);
 #endif

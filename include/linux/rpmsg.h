@@ -20,10 +20,27 @@
 #include <linux/rpmsg/byteorder.h>
 #include <uapi/linux/rpmsg.h>
 
+#if defined(CONFIG_ARCH_SSTAR)
+#define RPMSG_ADDR_ANY 0xFFFFFFFF
+#endif
+
 struct rpmsg_device;
 struct rpmsg_endpoint;
 struct rpmsg_device_ops;
 struct rpmsg_endpoint_ops;
+
+#if defined(CONFIG_ARCH_SSTAR)
+typedef enum rpmsg_device_type_e {
+	Rpmsg_Device_RC_PORT,
+	Rpmsg_Device_EP_PORT,
+	Rpmsg_Device_SHM,
+	RPMsg_Device_CA7,
+	RPMsg_Device_DSP,
+	RPMsg_Device_LH_RTOS,
+	RPMsg_Device_RISCV,
+	Rpmsg_Device_UNKNOWN = 255,
+} rpmsg_device_type_t;
+#endif
 
 /**
  * struct rpmsg_channel_info - channel info representation
@@ -61,6 +78,12 @@ struct rpmsg_device {
 	bool little_endian;
 
 	const struct rpmsg_device_ops *ops;
+
+#if defined(CONFIG_ARCH_SSTAR)
+	int max_payload_length;
+	rpmsg_device_type_t type;
+	int dev_id;
+#endif
 };
 
 typedef int (*rpmsg_rx_cb_t)(struct rpmsg_device *, void *, int, void *, u32);

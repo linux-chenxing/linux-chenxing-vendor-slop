@@ -26,6 +26,163 @@
  * to the _real_ device.
  */
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SKIP_SQUASHFS_BAD_BLOCK)
+#define MAX_PARTITION_MAPPING   4
+
+struct part_map{
+	struct mtd_info *part_mtd;  /* Mapping partition mtd */
+	unsigned *map_table;        /* Mapping from logic block to phys block */
+	unsigned nBlock;            /* Logic block number */
+};
+
+static struct part_map *part_mapping[MAX_PARTITION_MAPPING];
+static int part_mapping_count = -1;
+
+loff_t adjust_offset(struct mtd_info *mtd, loff_t from)
+{
+	unsigned logic_b, phys_b;
+	unsigned index;
+
+	if(part_mapping_count <= 0)
+		return from;
+
+	for( index = 0; index < MAX_PARTITION_MAPPING; index++ )
+	{
+		if(!part_mapping[index] || part_mapping[index]->part_mtd != mtd)
+			continue;
+
+		/* remap from logic block to physical block */
+		logic_b = from >> mtd->erasesize_shift;
+		if (logic_b < part_mapping[index]->nBlock)
+		{
+			phys_b = part_mapping[index]->map_table[logic_b];
+			from = phys_b << mtd->erasesize_shift | (from&(mtd->erasesize-1));
+			break;
+		}
+	}
+
+	return from;
+}
+
+static int part_create_partition_mapping ( struct mtd_info *part_mtd )
+{
+	struct part_map *map_part;
+	int index;
+	unsigned offset;
+	int logical_b, phys_b;
+
+	if (!part_mtd || part_mtd->type == MTD_NORFLASH)
+	{
+		printk("null mtd or it is no nand chip!");
+		return -1;
+	}
+
+	if (part_mapping_count < 0)
+	{
+		/* Init the part mapping table when this function called first time */
+		memset(part_mapping, 0, sizeof(struct part_map *) * MAX_PARTITION_MAPPING);
+		part_mapping_count = 0;
+	}
+
+	for (index = 0; index < MAX_PARTITION_MAPPING; index++)
+	{
+		if (part_mapping[index] == NULL)
+			break;
+	}
+
+	if (index >= MAX_PARTITION_MAPPING)
+	{
+		printk("partition mapping is full!");
+		return -1;
+	}
+
+	map_part = kmalloc(sizeof(struct part_map), GFP_KERNEL);
+	if (!map_part)
+	{
+		printk ("memory allocation error while creating partitions mapping for %s/n",
+		part_mtd->name);
+		return -1;
+	}
+
+	map_part->map_table = kmalloc(sizeof(unsigned)*(part_mtd->size>>part_mtd->erasesize_shift), GFP_KERNEL);
+	if (!map_part->map_table)
+	{
+		printk ("memory allocation error while creating partitions mapping for %s/n", part_mtd->name);
+		kfree(map_part);
+		return -1;
+	}
+	memset(map_part->map_table, 0xFF, sizeof(unsigned)*(part_mtd->size>>part_mtd->erasesize_shift));
+
+	/* Create partition mapping table */
+	logical_b = 0;
+	for (offset=0; offset<part_mtd->size; offset+=part_mtd->erasesize)
+	{
+		if (mtd_block_isbad(part_mtd, offset))
+			continue;
+
+		phys_b = offset >> part_mtd->erasesize_shift;
+		map_part->map_table[logical_b] = phys_b;
+		logical_b++;
+	}
+
+	map_part->nBlock = logical_b;
+	map_part->part_mtd = part_mtd;
+
+	part_mapping[index] = map_part;
+	part_mapping_count++;
+
+	return 0;
+}
+
+static void part_del_partition_mapping( struct mtd_info *part_mtd)
+{
+	int index;
+	struct part_map *map_part;
+
+	if (part_mapping_count <= 0)
+		return;
+
+	for (index = 0; index < MAX_PARTITION_MAPPING; index++)
+	{
+		map_part = part_mapping[index];
+
+		if(!map_part || map_part->part_mtd != part_mtd)
+			continue;
+
+		kfree(map_part->map_table);
+		kfree(map_part);
+		part_mapping[index] = NULL;
+		part_mapping_count--;
+	}
+}
+
+static int part_is_squashfs( struct mtd_info *part_mtd)
+{
+	u_char buf[16];
+	size_t retlen;
+	unsigned offset;
+
+	if (!part_mtd || part_mtd->type == MTD_NORFLASH)
+	{
+		return 0;
+	}
+
+	for (offset=0; offset<part_mtd->erasesize*2; offset+=part_mtd->erasesize)
+	{
+		if (mtd_block_isbad(part_mtd, offset))
+			continue;
+
+		mtd_read(part_mtd, offset, 16, &retlen, buf);
+		if(!memcmp(buf, "hsqs", 4))
+		{
+			return 1;
+		}
+	}
+
+	return 0;
+}
+#endif
+
 static inline void free_partition(struct mtd_info *mtd)
 {
 	kfree(mtd->name);
@@ -333,6 +490,9 @@ static int __del_mtd_partitions(struct mtd_info *mtd)
 		if (mtd_has_partitions(child))
 			__del_mtd_partitions(child);
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SKIP_SQUASHFS_BAD_BLOCK)
+		part_del_partition_mapping(child);
+#endif
 		pr_info("Deleting %s MTD partition\n", child->name);
 		ret = del_mtd_device(child);
 		if (ret < 0) {
@@ -426,6 +586,11 @@ int add_mtd_partitions(struct mtd_info *parent,
 
 		/* Look for subpartitions */
 		parse_mtd_partitions(child, parts[i].types, NULL);
+
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SKIP_SQUASHFS_BAD_BLOCK)
+		if(part_is_squashfs(child))
+			part_create_partition_mapping(child);
+#endif
 
 		cur_offset = child->part.offset + child->part.size;
 	}
@@ -577,6 +742,7 @@ static int mtd_part_of_parse(struct mtd_info *master,
 {
 	struct mtd_part_parser *parser;
 	struct device_node *np;
+	struct device_node *child;
 	struct property *prop;
 	struct device *dev;
 	const char *compat;
@@ -593,6 +759,15 @@ static int mtd_part_of_parse(struct mtd_info *master,
 		of_node_get(np);
 	else
 		np = of_get_child_by_name(np, "partitions");
+
+	/*
+	 * Don't create devices that are added to a bus but will never get
+	 * probed. That'll cause fw_devlink to block probing of consumers of
+	 * this partition until the partition device is probed.
+	 */
+	for_each_child_of_node(np, child)
+		if (of_device_is_compatible(child, "nvmem-cells"))
+			of_node_set_flag(child, OF_POPULATED);
 
 	of_property_for_each_string(np, "compatible", prop, compat) {
 		parser = mtd_part_get_compatible_parser(compat);

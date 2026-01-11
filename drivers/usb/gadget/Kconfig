@@ -229,6 +229,7 @@ config USB_CONFIGFS
 	  Associating functions with configurations is done by creating
 	  appropriate symbolic links.
 	  For more information see Documentation/usb/gadget_configfs.rst.
+source "drivers/sstar/usb/gadget/function/Kconfig"
 
 config USB_CONFIGFS_SERIAL
 	bool "Generic serial bulk in/out"
@@ -371,6 +372,7 @@ config USB_CONFIGFS_F_FS
 	  implemented in kernel space (for instance Ethernet, serial or
 	  mass storage) and other are implemented in user space.
 
+if !ARCH_SSTAR
 config USB_CONFIGFS_F_UAC1
 	bool "Audio Class 1.0"
 	depends on USB_CONFIGFS
@@ -388,6 +390,7 @@ config USB_CONFIGFS_F_UAC1
 	  application may choose to do whatever it wants with the data
 	  received from the USB Host and choose to provide whatever it
 	  wants as audio data to the USB Host.
+endif
 
 config USB_CONFIGFS_F_UAC1_LEGACY
 	bool "Audio Class 1.0 (legacy implementation)"
@@ -402,6 +405,7 @@ config USB_CONFIGFS_F_UAC1_LEGACY
 	  This is a legacy driver and requires a real Audio codec
 	  to be present on the device.
 
+if !ARCH_SSTAR
 config USB_CONFIGFS_F_UAC2
 	bool "Audio Class 2.0"
 	depends on USB_CONFIGFS
@@ -420,6 +424,7 @@ config USB_CONFIGFS_F_UAC2
 	  application may choose to do whatever it wants with the data
 	  received from the USB Host and choose to provide whatever it
 	  wants as audio data to the USB Host.
+endif
 
 config USB_CONFIGFS_F_MIDI
 	bool "MIDI function"
@@ -445,6 +450,7 @@ config USB_CONFIGFS_F_HID
 
 	  For more information, see Documentation/usb/gadget_hid.rst.
 
+if !ARCH_SSTAR
 config USB_CONFIGFS_F_UVC
 	bool "USB Webcam function"
 	depends on USB_CONFIGFS
@@ -457,6 +463,7 @@ config USB_CONFIGFS_F_UVC
 	  The Webcam function acts as a composite USB Audio and Video Class
 	  device. It provides a userspace API to process UVC control requests
 	  and stream video data to the host.
+endif
 
 config USB_CONFIGFS_F_PRINTER
 	bool "Printer function"

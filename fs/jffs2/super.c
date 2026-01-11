@@ -58,6 +58,7 @@ static void jffs2_i_init_once(void *foo)
 	struct jffs2_inode_info *f = foo;
 
 	mutex_init(&f->sem);
+	f->target = NULL;
 	inode_init_once(&f->vfs_inode);
 }
 
@@ -257,6 +258,10 @@ static const struct super_operations jffs2_super_operations =
 static int jffs2_fill_super(struct super_block *sb, struct fs_context *fc)
 {
 	struct jffs2_sb_info *c = sb->s_fs_info;
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_NOR)
+	u32 erasesize = 0;
+	int ret;
+#endif
 
 	jffs2_dbg(1, "jffs2_get_sb_mtd():"
 		  " New superblock for device %d (\"%s\")\n",
@@ -285,7 +290,20 @@ static int jffs2_fill_super(struct super_block *sb, struct fs_context *fc)
 #ifdef CONFIG_JFFS2_FS_POSIX_ACL
 	sb->s_flags |= SB_POSIXACL;
 #endif
+
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_NOR)
+	/* patch for 4k erase size, change the erase size of jffs2 to 64k */
+	erasesize = c->mtd->erasesize;
+	c->mtd->erasesize = 0x10000; // 64k(BLOCK_ERASE_SIZE)
+
+	ret = jffs2_do_fill_super(sb, fc);
+	if (ret)
+		c->mtd->erasesize = erasesize;
+
+	return ret;
+#else
 	return jffs2_do_fill_super(sb, fc);
+#endif
 }
 
 static int jffs2_get_tree(struct fs_context *fc)

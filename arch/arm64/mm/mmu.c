@@ -24,6 +24,7 @@
 #include <linux/mm.h>
 #include <linux/vmalloc.h>
 #include <linux/set_memory.h>
+#include <linux/kfence.h>
 
 #include <asm/barrier.h>
 #include <asm/cputype.h>
@@ -38,6 +39,7 @@
 #include <asm/ptdump.h>
 #include <asm/tlbflush.h>
 #include <asm/pgalloc.h>
+#include <asm/kfence.h>
 
 #define NO_BLOCK_MAPPINGS	BIT(0)
 #define NO_CONT_MAPPINGS	BIT(1)
@@ -521,12 +523,67 @@ static int __init enable_crash_mem_map(char *arg)
 }
 early_param("crashkernel", enable_crash_mem_map);
 
+#ifdef CONFIG_KFENCE
+
+bool __ro_after_init kfence_early_init = !!CONFIG_KFENCE_SAMPLE_INTERVAL;
+
+/* early_param() will be parsed before map_mem() below. */
+static int __init parse_kfence_early_init(char *arg)
+{
+	int val;
+
+	if (get_option(&arg, &val))
+		kfence_early_init = !!val;
+	return 0;
+}
+early_param("kfence.sample_interval", parse_kfence_early_init);
+
+static phys_addr_t __init arm64_kfence_alloc_pool(void)
+{
+	phys_addr_t kfence_pool;
+
+	if (!kfence_early_init)
+		return 0;
+
+	kfence_pool = memblock_phys_alloc(KFENCE_POOL_SIZE, PAGE_SIZE);
+	if (!kfence_pool) {
+		pr_err("failed to allocate kfence pool\n");
+		kfence_early_init = false;
+		return 0;
+	}
+
+	/* Temporarily mark as NOMAP. */
+	memblock_mark_nomap(kfence_pool, KFENCE_POOL_SIZE);
+
+	return kfence_pool;
+}
+
+static void __init arm64_kfence_map_pool(phys_addr_t kfence_pool, pgd_t *pgdp)
+{
+	if (!kfence_pool)
+		return;
+
+	/* KFENCE pool needs page-level mapping. */
+	__map_memblock(pgdp, kfence_pool, kfence_pool + KFENCE_POOL_SIZE,
+			pgprot_tagged(PAGE_KERNEL),
+			NO_BLOCK_MAPPINGS | NO_CONT_MAPPINGS);
+	memblock_clear_nomap(kfence_pool, KFENCE_POOL_SIZE);
+	__kfence_pool = phys_to_virt(kfence_pool);
+}
+#else /* CONFIG_KFENCE */
+
+static inline phys_addr_t arm64_kfence_alloc_pool(void) { return 0; }
+static inline void arm64_kfence_map_pool(phys_addr_t kfence_pool, pgd_t *pgdp) { }
+
+#endif /* CONFIG_KFENCE */
+
 static void __init map_mem(pgd_t *pgdp)
 {
 	static const u64 direct_map_end = _PAGE_END(VA_BITS_MIN);
 	phys_addr_t kernel_start = __pa_symbol(_stext);
 	phys_addr_t kernel_end = __pa_symbol(__init_begin);
 	phys_addr_t start, end;
+	phys_addr_t early_kfence_pool;
 	int flags = NO_EXEC_MAPPINGS;
 	u64 i;
 
@@ -538,6 +595,8 @@ static void __init map_mem(pgd_t *pgdp)
 	 * which case it is guaranteed to be true for all other levels as well.
 	 */
 	BUILD_BUG_ON(pgd_index(direct_map_end - 1) == pgd_index(direct_map_end));
+
+	early_kfence_pool = arm64_kfence_alloc_pool();
 
 	if (can_set_direct_map())
 		flags |= NO_BLOCK_MAPPINGS | NO_CONT_MAPPINGS;
@@ -604,6 +663,8 @@ static void __init map_mem(pgd_t *pgdp)
 		}
 	}
 #endif
+
+	arm64_kfence_map_pool(early_kfence_pool, pgdp);
 }
 
 void mark_rodata_ro(void)
@@ -791,15 +852,93 @@ static void __init create_idmap(void)
 	}
 }
 
+#ifdef CONFIG_ARCH_SSTAR
+#include "ms_platform.h"
+#include "registers.h"
+
+#define PGAE_DEVICE __pgprot(PROT_DEVICE_nGnRE)
+
+struct map_desc_aarch64 {
+	phys_addr_t phys;
+	unsigned long virt;
+	phys_addr_t size;
+	struct vm_struct vm;
+};
+
+static struct map_desc_aarch64 sstar_io_desc[] = {
+	{ IO_PHYS, IO_VIRT, IO_SIZE },
+	{ GIC_PHYS, GIC_VIRT, GIC_SIZE },
+};
+
+void __init __map_device(pgd_t *pgd, struct map_desc_aarch64 *des, int nr)
+{
+	struct map_desc_aarch64 *md;
+	struct vm_struct *vm;
+
+	if (!nr)
+		return;
+
+	for (md = des; nr; md++, nr--) {
+		/* The virt address should not overlap with kernel image */
+		BUG_ON(((md->virt >= (unsigned long)_text) && (md->virt <= (unsigned long)_end)));
+
+		/* Create the page table for SSTAR's device
+		 * with property of device, because they are
+		 * register likely.
+		 */
+		__create_pgd_mapping(pgd, md->phys, md->virt,
+			md->size, PGAE_DEVICE,
+			early_pgtable_alloc,
+			!debug_pagealloc_enabled());
+
+		vm = &md->vm;
+		vm->addr = (void *)(md->virt & PAGE_MASK);
+		vm->size = PAGE_ALIGN(md->size + (md->virt & ~PAGE_MASK));
+		vm->phys_addr = md->phys;
+		vm->flags = VM_IOREMAP;
+		vm->caller = __map_device;
+		vm_area_add_early(vm);
+	}
+}
+
+void __init map_device(pgd_t *pgd)
+{
+	int nr;
+
+	nr = ARRAY_SIZE(sstar_io_desc);
+	__map_device(pgd, sstar_io_desc, nr);
+}
+#endif
+
 void __init paging_init(void)
 {
+#ifdef CONFIG_ARCH_SSTAR
+	phys_addr_t pgd_phys;
+	pgd_t *pgdp;
+
+	pgd_phys = early_pgtable_alloc(0);
+	pgdp = pgd_set_fixmap(pgd_phys);
+#else
 	pgd_t *pgdp = pgd_set_fixmap(__pa_symbol(swapper_pg_dir));
+#endif
 	extern pgd_t init_idmap_pg_dir[];
 
 	idmap_t0sz = 63UL - __fls(__pa_symbol(_end) | GENMASK(VA_BITS_MIN - 1, 0));
 
 	map_kernel(pgdp);
 	map_mem(pgdp);
+
+#ifdef CONFIG_ARCH_SSTAR
+	/* This map the RIU, GIC, SPI, IMI registers area.
+	 * These area are mapped as static-mapping in aarch32,
+	 * Inorder to reuse the SSTAR's old drivers, a simple way
+	 * is to map these zone here. The same as kernel image,
+	 * they are in vmalloc.
+	 */
+	map_device(pgdp);
+	cpu_replace_ttbr1(__va(pgd_phys), init_idmap_pg_dir);
+	memcpy(swapper_pg_dir, pgdp, PGD_SIZE);
+#endif
 
 	pgd_clear_fixmap();
 

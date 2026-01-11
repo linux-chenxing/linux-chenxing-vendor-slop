@@ -138,8 +138,12 @@ elif [ "${LOCALVERSION+set}" != "set" ]; then
 	#
 	# If the variable LOCALVERSION is set (including being set
 	# to an empty string), we don't want to append a plus sign.
-	scm=$(scm_version --short)
-	res="$res${scm:++}"
+	if grep -q "^CONFIG_ARCH_SSTAR=y$" include/config/auto.conf; then
+		res="$res"
+	else
+		scm=$(scm_version --short)
+		res="$res${scm:++}"
+	fi
 fi
 
 echo "$res"

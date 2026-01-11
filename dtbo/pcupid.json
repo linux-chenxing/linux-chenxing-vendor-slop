@@ -1,0 +1,10 @@
+{
+    "entries": {
+        "dtbo_1": {
+            "source":"dtbo/pcupid_ssm001a_enable_timer.dts"
+        },
+        "dtbo_2": {
+            "source":"dtbo/pcupid_ssm001a_disable_watchdog.dts"
+        }
+    }
+}

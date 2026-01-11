@@ -1,0 +1,39 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "sstar_dtbo,pcupid_ssm001a_enable_timer";
+};
+
+&PMtimer0 {
+    status = "okay";
+};
+
+&PMtimer1 {
+    status = "okay";
+};
+
+&PMtimer2 {
+    status = "okay";
+};
+
+&PMtimer3 {
+    status = "okay";
+};
+
+&PMtimer4 {
+    status = "okay";
+};
+
+&PMtimer5 {
+    status = "okay";
+};
+
+&PMtimer6 {
+    status = "okay";
+};
+
+&PMtimer7 {
+    status = "okay";
+};
+

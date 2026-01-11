@@ -1,0 +1,677 @@
+/*
+* pcupid-ssz001a-s01a-dual-sensor.dts - Sigmastar
+*
+* Copyright (c) [2019~2020] SigmaStar Technology.
+*
+*
+* This software is licensed under the terms of the GNU General Public
+* License version 2, as published by the Free Software Foundation, and
+* may be copied, distributed, and modified under those terms.
+*
+* This program is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License version 2 for more details.
+*
+*/
+
+ /*
+ * Memory Layout
+ * 0x20000000-0x24000000 64M Kernel
+ * 0x24000000-0x24800000 8M  system
+ * 0x24800000-0x24900000 1M  data
+ * 0x24900000-0x25000000 7M  temp0
+ * 0x25000000-0x28000000 48M temp1
+ */
+/dts-v1/;
+/* reserve for riscv rtos */
+/memreserve/ 0x26800000 0x00200000;
+#include "pcupid.dtsi"
+#include "pcupid-ssz001a-s01a-dual-sensor-padmux.dtsi"
+#include "../../../../drivers/sstar/pmic/icp1301/icp1301_register.h"
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    model = "PCUPID";
+    compatible = "sstar,pcupid";
+
+    memory {
+        device_type = "memory";
+        #address-cells = <2>;
+        #size-cells = <2>;
+        reg = <0x00000000 0x20000000 0x0 0x40000000>;
+    };
+
+    chosen {
+        bootargs = "console=ttyS0,115200n8r root=/dev/mtdblock0 init=/linuxrc LX_MEM=0x20000000,0x40000000 mma_heap=mma_heap_name0,miu=0,sz=0x6000000,max_start_off=0x50000000,max_end_off=0x56000000 mma_memblock_remove=1 cma=2M nohz=off";
+    };
+
+    cpus {
+        cpu@0 {
+            operating-points-v2 = <&cpu0_opp_table>;
+        };
+    };
+
+    cpu0_opp_table: opp_table0 {
+        compatible = "operating-points-v2";
+        opp-shared;
+
+        opp00 {
+            opp-hz = /bits/ 64 <200000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp01 {
+            opp-hz = /bits/ 64 <400000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp02 {
+            opp-hz = /bits/ 64 <500000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp03 {
+            opp-hz = /bits/ 64 <600000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp04 {
+            opp-hz = /bits/ 64 <700000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp05 {
+            opp-hz = /bits/ 64 <800000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp06 {
+            opp-hz = /bits/ 64 <900000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp07 {
+            opp-hz = /bits/ 64 <1000000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+#ifdef CONFIG_SSTAR_PMIC
+        opp08 {
+            opp-hz = /bits/ 64 <1100000000>;
+            opp-microvolt = <920000>;
+            opp-microvolt-L0 = <920000>;
+            opp-microvolt-L1 = <900000>;
+            opp-microvolt-L2 = <880000>;
+            opp-microvolt-L3 = <860000>;
+            status = "okay";
+        };
+
+        opp09 {
+            opp-hz = /bits/ 64 <1200000000>;
+            opp-microvolt = <960000>;
+            opp-microvolt-L0 = <960000>;
+            opp-microvolt-L1 = <930000>;
+            opp-microvolt-L2 = <900000>;
+            opp-microvolt-L3 = <880000>;
+            status = "okay";
+        };
+
+        opp10 {
+            opp-hz = /bits/ 64 <1300000000>;
+            opp-microvolt = <990000>;
+            opp-microvolt-L0 = <990000>;
+            opp-microvolt-L1 = <960000>;
+            opp-microvolt-L2 = <930000>;
+            opp-microvolt-L3 = <900000>;
+            status = "okay";
+        };
+
+        opp11 {
+            opp-hz = /bits/ 64 <1400000000>;
+            opp-microvolt = <1020000>;
+            opp-microvolt-L0 = <1020000>;
+            opp-microvolt-L1 = <980000>;
+            opp-microvolt-L2 = <960000>;
+            opp-microvolt-L3 = <930000>;
+            status = "okay";
+        };
+
+        opp12 {
+            opp-hz = /bits/ 64 <1500000000>;
+            opp-microvolt = <1070000>;
+            opp-microvolt-L0 = <1070000>;
+            opp-microvolt-L1 = <1030000>;
+            opp-microvolt-L2 = <1000000>;
+            opp-microvolt-L3 = <970000>;
+            status = "okay";
+        };
+
+        opp13 {
+            opp-hz = /bits/ 64 <1600000000>;
+            opp-microvolt = <1100000>;
+            opp-microvolt-L0 = <1100000>;
+            opp-microvolt-L1 = <1070000>;
+            opp-microvolt-L2 = <1030000>;
+            opp-microvolt-L3 = <1000000>;
+            status = "okay";
+        };
+
+        opp14 {
+            opp-hz = /bits/ 64 <1700000000>;
+            opp-microvolt = <1150000>;
+            opp-microvolt-L0 = <1150000>;
+            opp-microvolt-L1 = <1100000>;
+            opp-microvolt-L2 = <1070000>;
+            opp-microvolt-L3 = <1050000>;
+            status = "okay";
+        };
+
+        opp15 {
+            opp-hz = /bits/ 64 <1800000000>;
+            opp-microvolt = <1200000>;
+            opp-microvolt-L0 = <1200000>;
+            opp-microvolt-L1 = <1150000>;
+            opp-microvolt-L2 = <1120000>;
+            opp-microvolt-L3 = <1090000>;
+            status = "okay";
+        };
+#endif
+    };
+
+    // mmc aliases
+    aliases {
+        // FCIE
+        sdmmc0 = &sstar_sdmmc0;
+        // SDIO
+        sdmmc1 = &sstar_sdmmc1;
+    };
+
+    soc {
+#ifdef CONFIG_SSTAR_VOLTAGE_IDAC_CTRL
+        core_power {
+            compatible = "sstar,voltage-idac-ctrl";
+            vid_gpio = <PAD_PM_GPIO4>;
+            base_voltage = <1000>;
+            status = "disabled";
+        };
+
+        cpu_power {
+            compatible = "sstar,voltage-idac-ctrl";
+            vid_gpio = <PAD_PM_GPIO5>;
+            base_voltage = <1000>;
+            status = "disabled";
+        };
+#endif
+
+        cpufreq: cpufreq {
+            compatible = "sstar,cpufreq";
+            clocks = <&CLK_sar>; // use for cpu temperature
+            status = "okay";
+#ifdef CONFIG_CAM_CLK
+            camclk = <CAMCLK_cpupll_clk>;
+#endif
+        };
+
+        csi: csi {
+            compatible = "sstar,csi";
+            io_phy_addr = <0x1f000000>;
+            banks = <0x153C>,<0x153D>,<0x153E>,<0x1538>,<0x153A>,<0x153B>;
+            atop_banks = <0x153F>;
+            clkgen_banks = <0x1038>;
+            interrupts=  <GIC_SPI INT_IRQ_MIPI_CSI2 IRQ_TYPE_LEVEL_HIGH>;
+            clocks = <&CLK_csi0_mac_lptx_top_i>,<&CLK_csi0_mac_top_i>,<&CLK_csi0_ns_top_i>,<&CLK_csi1_mac_lptx_top_i>,<&CLK_csi1_mac_top_i>,<&CLK_csi1_ns_top_i>;
+            status = "okay";
+            /* Config max lane number */
+            csi_sr0_lane_num = <1>;
+            csi_sr2_lane_num = <1>;
+            /* Config lane selection */
+            csi_sr0_lane_select = <0 1>;
+            csi_sr2_lane_select = <0 1>;
+            /* Config lane P/N swap */
+            csi_sr0_lane_pn_swap = <0 0>;
+            csi_sr2_lane_pn_swap = <0 0>;
+        };
+
+        sensorif: sensorif {
+            compatible = "sstar,sensorif";
+            status = "okay";
+            clocks = <&CLK_sr00_mclk>, <&CLK_sr01_mclk>;
+
+            /* Config sensor 0 pad mux */
+            snr_sr0_mipi_mode         = <5>;
+            snr_sr0_mipi_rst_mode     = <2>;
+            snr_sr0_mipi_pdn_mode     = <0>;
+            snr_sr0_mipi_mclk_mode    = <2>;
+            snr_sr0_rst_gpio          = <73>;
+            snr_sr0_pdn_gpio          = <77>;
+
+            snr_sr0_par_mode          = <2>;
+            snr_sr0_par_rst_mode      = <2>;
+            snr_sr0_par_pdn_mode      = <1>;
+            snr_sr0_par_mclk_mode     = <2>;
+
+            snr_sr0_bt656_mode        = <1>;
+            snr_sr0_bt656_rst_mode    = <2>;
+            snr_sr0_bt656_pdn_mode    = <1>;
+            snr_sr0_bt656_mclk_mode   = <2>;
+            /* Config sensor 2 pad mux */
+            snr_sr2_mipi_mode         = <5>;
+            snr_sr2_rst_gpio          = <77>;
+            snr_sr2_mipi_pdn_mode     = <0>;
+            snr_sr2_mipi_mclk_mode    = <2>;
+
+            /* Config mclk 37.125MHz supported */
+            snr_sr0_mclk_37p125 = <1>;
+            snr_sr1_mclk_37p125 = <1>;
+            snr_sr2_mclk_37p125 = <1>;
+
+            snr0_mipi_i2c = <0>;
+            snr0_paral_i2c = <0>;
+            snr2_mipi_i2c = <1>;
+        };
+
+        sound {
+            compatible = "sstar,audio";
+            interrupts=<GIC_SPI INT_IRQ_BACH IRQ_TYPE_LEVEL_HIGH>;
+            //amp-pad = <PAD_GPIO2 1 PAD_GPIO2 1>;
+            clocks = <&CLK_au_sys_384>, <&CLK_aupll_384m>, <&CLK_au_sys_dyn_384>;
+#ifdef CONFIG_CAM_CLK
+            camclk = <CAMCLK_bach>;
+#endif
+            // padmux
+            digmic-padmux = <5>;
+            i2s-trx-shared-padmux = <2>; //for 4-wired mode panmux
+            i2s-tx-padmux = <0>; //6-wired mode
+            i2s-rx-padmux = <0>; //6-wired mode
+            i2s-mck-padmux = <7>;
+
+            // I2S RX0 TDM
+            i2s-rx0-tdm-mode    = <1>;  // 1:master       2:slave
+            i2s-rx0-tdm-fmt     = <1>;  // 1:i2s justify  2:left justify
+            i2s-rx0-tdm-wiremode = <1>; // 1:4wire        2:6 wire
+            i2s-rx0-channel  = <2>;
+            i2s-rx0-tdm-ws-pgm = <0>; // 0: OFF  1: ON
+            i2s-rx0-tdm-ws-width = <0>; // value: 0~31 (width = value + 1)
+            i2s-rx0-tdm-ws-inv = <0>; // 0: normal  1: inverse WCK
+            i2s-rx0-tdm-bck-inv = <0>; // 0: normal  1: inverse BCK
+            i2s-rx0-tdm-ch-swap = <0 0 0 0>; // 0: OFF  1: ON
+            i2s-rx0-short-ff-mode = <0>;
+
+            // I2S TX0 TDM
+            i2s-tx0-tdm-mode    = <2>;  // 1:master       2:slave
+            i2s-tx0-tdm-fmt     = <1>;  // 1:i2s justify  2:left justify
+            i2s-tx0-tdm-wiremode = <1>; // 1:4wire        2:6 wire
+            i2s-tx0-channel  = <2>;
+            i2s-tx0-soundbar-mode = <1>; //0:OFF          1:ON
+            i2s-tx0-tdm-ws-pgm = <0>; // 0: OFF  1: ON
+            i2s-tx0-tdm-ws-width = <0>; // value: 0~31 (width = value + 1)
+            i2s-tx0-tdm-ws-inv = <0>; // 0: normal  1: inverse WCK
+            i2s-tx0-tdm-bck-inv = <0>; // 0: normal  1: inverse BCK
+            i2s-tx0-tdm-ch-swap = <0 0 0 0>; // 0: OFF  1: ON
+            i2s-tx0-tdm-active-slot = <0xFFFF>; // value: 0x00 ~ 0xFF (bit0->slot0, bit1->slot1, ... )
+            i2s-tx0-short-ff-mode = <0>;
+
+            // I2S RX1 TDM
+            i2s-rx1-tdm-mode    = <2>;  // 1:master       2:slave
+            i2s-rx1-tdm-fmt     = <1>;  // 1:i2s justify  2:left justify
+            i2s-rx1-tdm-wiremode = <2>; // 1:4wire        2:6 wire
+            i2s-rx1-channel  = <2>;
+            i2s-rx1-tdm-ws-pgm = <0>; // 0: OFF  1: ON
+            i2s-rx1-tdm-ws-width = <0>; // value: 0~31 (width = value + 1)
+            i2s-rx1-tdm-ws-inv = <0>; // 0: normal  1: inverse WCK
+            i2s-rx1-tdm-bck-inv = <0>; // 0: normal  1: inverse BCK
+            i2s-rx1-tdm-ch-swap = <0 0 0 0>; // 0: OFF  1: ON
+            i2s-rx1-short-ff-mode = <0>;
+
+            // I2S TX1 TDM
+            i2s-tx1-tdm-mode    = <1>;  // 1:master       2:slave
+            i2s-tx1-tdm-fmt     = <1>;  // 1:i2s justify  2:left justify
+            i2s-tx1-tdm-wiremode = <2>; // 1:4wire        2:6 wire
+            i2s-tx1-channel  = <2>;
+            i2s-tx1-tdm-ws-pgm = <0>; // 0: OFF  1: ON
+            i2s-tx1-tdm-ws-width = <0>; // value: 0~31 (width = value + 1)
+            i2s-tx1-tdm-ws-inv = <0>; // 0: normal  1: inverse WCK
+            i2s-tx1-tdm-bck-inv = <0>; // 0: normal  1: inverse BCK
+            i2s-tx1-tdm-ch-swap = <0 0 0 0>; // 0: OFF  1: ON
+            i2s-tx1-tdm-active-slot = <0xFFFF>; // value: 0x00 ~ 0xFF (bit0->slot0, bit1->slot1, ... )
+            i2s-tx1-short-ff-mode = <0>;
+
+            // I2S RX2 TDM
+            i2s-rx2-tdm-mode    = <2>;  // 1:master       2:slave
+            i2s-rx2-tdm-fmt     = <1>;  // 1:i2s justify  2:left justify
+            i2s-rx2-tdm-wiremode = <2>; // 1:4wire        2:6 wire
+            i2s-rx2-channel  = <2>;
+            i2s-rx2-tdm-ws-pgm = <0>; // 0: OFF  1: ON
+            i2s-rx2-tdm-ws-width = <0>; // value: 0~31 (width = value + 1)
+            i2s-rx2-tdm-ws-inv = <0>; // 0: normal  1: inverse WCK
+            i2s-rx2-tdm-bck-inv = <0>; // 0: normal  1: inverse BCK
+            i2s-rx2-tdm-ch-swap = <0 0 0 0>; // 0: OFF  1: ON
+            i2s-rx2-short-ff-mode = <0>;
+
+            // I2S TX2 TDM
+            i2s-tx2-tdm-mode    = <1>;  // 1:master       2:slave
+            i2s-tx2-tdm-fmt     = <1>;  // 1:i2s justify  2:left justify
+            i2s-tx2-tdm-wiremode = <2>; // 1:4wire        2:6 wire
+            i2s-tx2-channel  = <2>;
+            i2s-tx2-tdm-ws-pgm = <0>; // 0: OFF  1: ON
+            i2s-tx2-tdm-ws-width = <0>; // value: 0~31 (width = value + 1)
+            i2s-tx2-tdm-ws-inv = <0>; // 0: normal  1: inverse WCK
+            i2s-tx2-tdm-bck-inv = <0>; // 0: normal  1: inverse BCK
+            i2s-tx2-tdm-ch-swap = <0 0 0 0>; // 0: OFF  1: ON
+            i2s-tx2-tdm-active-slot = <0xFFFF>; // value: 0x00 ~ 0xFF (bit0->slot0, bit1->slot1, ... )
+            i2s-tx2-short-ff-mode = <0>;
+
+            // dmic bck mode
+            /* select (sampling rate, output clock)
+                    0:         not select
+                    1:(8k,            600kHz)     low-power
+                    2:(8k,            1200kHz)
+                    3:(8k,            2400kHz)
+                    4:(16k,           800kHz)     low-power
+                    5:(16k,           1200kHz)
+                    6:(16k,           2400kHz)
+                    7:(16k,           4800kHz)
+                    8:(32k,           2400kHz)
+                    9:(32k,           4800kHz)
+                    a:(48k,           2400kHz)
+                    b:(48k,           4800kHz) */
+            dmic-bck-mode = <3 6 9 11>;
+            dmic-bck-ext-mode = <0>;
+
+            // hpf default level
+            hpf-adc1-level = <1 0xc>;//1:Enable HPF  0:Disable HPF; 0x3:hpf level is 3;
+            hpf-adc2-level = <1 0xc>;//Enable HPF, hpf level is 0x03;hpf level support: 0x00~0x0F
+            hpf-dmic-level = <1 0x0>;//Bypass HPF; the smaller hpf level value,the stronger the filtering capability
+
+            keep-adc-power-on = <0>;
+            keep-dac-power-on = <0>;
+
+            adc-out-sel = <0 1 2 2>;
+
+            debug-level = <0x0>;
+
+            status = "okay";
+        };
+
+        fuart2: fuart2@1F221400 {
+            sctp_enable = <0>;
+        };
+
+        uart3: uart3@1F221600 {
+            sctp_enable = <1>;
+        };
+
+#ifdef CONFIG_SSTAR_SELECT_EMMC
+        sstar_sdmmc0: sstar_sdmmc0 {
+            max-frequency = <200000000>;
+            non-removable;
+            broken-cd;
+            cap-mmc-highspeed;
+            mmc-hs200-1_8v;
+            mmc-hs400-1_8v;
+            no-sdio;
+            no-sd;
+            //no-mmc;
+            fake-cdz = /bits/ 8 <1>;
+        };
+#else
+        sstar_sdmmc0: sstar_sdmmc0 {
+            //non-removable;
+            //broken-cd;
+            cap-sd-highspeed;
+            //cap-sdio-irq;
+            no-sdio;
+            //no-sd;
+            no-mmc;
+            fake-cdz = /bits/ 8 <0>;
+        };
+#endif
+
+        sstar_sdmmc1: sstar_sdmmc1 {
+            //non-removable;
+            //broken-cd;
+            cap-sd-highspeed;
+            cap-sdio-irq;
+            //no-sdio;
+            no-sd;
+            no-mmc;
+            fake-cdz = /bits/ 8 <0>;
+            clk-driving = <0>;
+            cmd-driving = <0>;
+            data-driving = <0>;
+        };
+    };
+
+/*!!IMPORTANT!! The reserved memory must be 1MB aligned*/
+    reserved-memory {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+
+        cma0 {
+            compatible = "shared-dma-pool";
+            reusable;
+            size = <0x01000000>;
+            alignment = <0x0 0x1000>;
+            linux,cma-default;
+        };
+    };
+
+    icp1301: icp1301_pmic{
+        compatible = "simple-bus";
+        reg = <0x10>;
+        pinctrl-names = "default";
+        i2c_bus= <5>;
+        resume_flag= <0>;
+        status = "okay";
+        icp1301_regulator: icp1301_regulator{
+            compatible = "ly,icp1301-regulator";
+            status = "okay";
+            regulators {
+                buck1_reg: buck1 {
+                    regulator-name = "buck1";
+                    regulator-min-microvolt = <400000>;
+                    regulator-max-microvolt = <900000>;
+                    regulator-type = "voltage";
+                    regulator-always-on;
+                };
+                buck2_reg: buck2{
+                    regulator-name = "buck2";
+                    regulator-min-microvolt = <1800000>; /*900000*/
+                    regulator-max-microvolt = <1800000>;/*2170000*/
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                buck3_reg: buck3{
+                    regulator-name = "buck3";
+                    regulator-min-microvolt = <3300000>;/*2200000*/
+                    regulator-max-microvolt = <3300000>;/*3470000*/
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                buck4_reg: cpu_power{
+                    regulator-name = "cpu_power";
+                    regulator-min-microvolt =  <700000>; /*400000*/
+                    regulator-max-microvolt = <1200000>;/*1670000*/
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                ldo1_reg: ldo1{
+                    regulator-name = "ldo1";
+                    regulator-min-microvolt = <1200000>;/*500000*/
+                    regulator-max-microvolt = <1200000>;/*1770000*/
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                ldo2_reg: ldo2{
+                    regulator-name = "ldo2";
+                    regulator-min-microvolt = <1800000>;/*500000*/
+                    regulator-max-microvolt = <1800000>;/*1770000*/
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                ldo3_reg: ldo3{
+                    regulator-name = "ldo3";
+                    regulator-min-microvolt = <1000000>;
+                    regulator-max-microvolt = <3405000>;
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                ldo4_reg: ldo4{
+                    regulator-name = "ldo4";
+                    regulator-min-microvolt = <1000000>;
+                    regulator-max-microvolt = <2270000>;
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                ldo5_reg: ldo5{
+                    regulator-name = "ldo5";
+                    regulator-min-microvolt = <2800000>;/*2000000*/
+                    regulator-max-microvolt = <2800000>;/*3270000*/
+                    regulator-type = "voltage";
+                        regulator-always-on;
+                };
+                sw1_reg: sw1{
+                    regulator-name = "sw1";
+                        regulator-always-on;
+                };
+                sw2_reg: sw2{
+                    regulator-name = "sw2";
+                        regulator-always-on;
+                };
+                sw3_reg: sw3{
+                    regulator-name = "sw3";
+                        regulator-always-on;
+                };
+                sw4_reg: sw4{
+                    regulator-name = "sw4";
+                        regulator-always-on;
+                };
+            };
+        };
+        reg_config {
+            init_stage_reg_config_table =
+                /* enable VDDIO33 */
+                <ICP1301_REG_PWR_NOR_CONC 0x22>,
+                /* disable LED */
+                <ICP1301_REG_PWR_NOR_CONC 0xC0>,
+                /* disable ADC */
+                <ICP1301_REG_ADC_CR0 0x16>;
+            suspend_stage_reg_config_table =
+                 /* set PMIC ICP1201 VDDIO1P8 and GPIO 4 to 2.2 v*/
+                 <ICP1301_REG_SYS_CFG1 0x40>,
+                 <ICP1301_REG_GPIO_CR4 0xA1>,
+                 /* config  GPIO */
+                 <ICP1301_REG_GPIO_CR0 0x92>,
+                 <ICP1301_REG_GPIO_CR1 0x92>,
+                 <ICP1301_REG_GPIO_CR2 0x92>,
+                 <ICP1301_REG_GPIO_CR3 0x92>,
+                 <ICP1301_REG_GPIO_CR7 0x92>,
+                 <ICP1301_REG_GPIO_CR8 0x92>,
+                 <ICP1301_REG_GPIO_CR9 0x92>,
+                 /*clear interrupt */
+                 <ICP1301_REG_INT_MSK1 0xBF>,
+                 <ICP1301_REG_INT_MSK0 0xFF>,
+                 <ICP1301_REG_INT_MSK2 0xFF>,
+                 <ICP1301_REG_INT_MSK3 0xFF>,
+                 /* GPIO 0/1/2/3/7 no mask */
+                 <ICP1301_REG_INT_MSK4 0x70>,
+                 /* GPIO 8/9 no mask */
+                 <ICP1301_REG_INT_MSK5 0xFC>,
+                 <ICP1301_REG_INT_MSK6 0xFF>,
+                 <ICP1301_REG_INT_STS0 0xFF>,
+                 <ICP1301_REG_INT_STS1 0xFF>,
+                 <ICP1301_REG_INT_STS2 0xFF>,
+                 <ICP1301_REG_INT_STS3 0xFF>,
+                 <ICP1301_REG_INT_STS4 0xFF>,
+                 <ICP1301_REG_INT_STS5 0xFF>,
+                 /*GPIO 0/1/2/3/5/6/7/8/9 rising edge triggers interrupt */
+                 <ICP1301_REG_GPIOA_INT_CON 0xFF>,
+                 <ICP1301_REG_GPIOB_INT_CON 0xFF>;
+             resume_stage_reg_config_table =
+                 /* set PMIC ICP1301 GPIO4 to 0v */
+                 <ICP1301_REG_SYS_CFG1 0x40>,
+                 <ICP1301_REG_GPIO_CR4 0x0>,
+                 /* set power on source */
+                 <ICP1301_REG_SYS_CFG2 0x40>;
+        };
+        icp_rtc: icp_rtc {
+            compatible = "ly,icp1301_rtc";
+            status = "okay";
+        };
+    };
+};
+
+&i2c4 {
+    goodix_gt911@5d{
+        compatible = "goodix,gt911";
+        reg = <0x5D>;
+        reset = <PAD_PM_GPIO1>;
+        irq = <PAD_PM_GPIO2>;
+        interrupts-extended = <&sstar_pm_gpi_intc INT_PM_GPI_FIQ_PAD_PM_GPIO2>;
+        interrupt-names = "goodix_int";
+    };
+};
+
+&i2c5 {
+    status = "okay";
+    ly_icp1301_i2c@10 {
+        compatible = "ly,icp1301_i2c";
+        reg = <0x10>;
+        pinctrl-names = "default";
+    };
+}; /*i2c5*/
+
+&rtcpwc {
+    status = "disabled";
+};
+
+&sstar_ehci0 {
+    gpio_vbus_power = <PAD_GPIOA_10>;
+};
+
+&sstar_ehci1 {
+    gpio_vbus_power = <PAD_GPIOA_13>;
+};

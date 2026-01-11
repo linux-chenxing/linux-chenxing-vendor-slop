@@ -180,6 +180,10 @@ void check_cpu_icache_size(int cpuid)
 }
 #endif
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_MMAHEAP)
+extern void __init deal_with_reserve_mma_heap(void);
+#endif
+
 void __init arm_memblock_init(const struct machine_desc *mdesc)
 {
 	/* Register the kernel text, kernel data and initrd with memblock. */
@@ -195,6 +199,11 @@ void __init arm_memblock_init(const struct machine_desc *mdesc)
 
 	early_init_fdt_scan_reserved_mem();
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_MMAHEAP)
+	// first reserve for sstar,
+	// not place call this deal_with_reserve_mma_heap function in the end of arm_memblock_init.
+	deal_with_reserve_mma_heap();
+#endif
 	/* reserve memory for DMA contiguous allocations */
 	dma_contiguous_reserve(arm_dma_limit);
 

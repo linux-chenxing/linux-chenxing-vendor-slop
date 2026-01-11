@@ -27,6 +27,7 @@ subdir-y += renesas
 subdir-y += rockchip
 subdir-y += socionext
 subdir-y += sprd
+subdir-y += sstar
 subdir-y += synaptics
 subdir-y += tesla
 subdir-y += ti

@@ -1,0 +1,13 @@
+{
+    "entries": {
+        "dtbo_1": {
+            "source":"demo/demo_1.dts"
+        },
+        "dtbo_2": {
+            "source":"demo/demo_2.dtbo"
+        },
+        "dtbo_3": {
+            "source":"demo/demo_3.dts"
+        }
+    }
+}

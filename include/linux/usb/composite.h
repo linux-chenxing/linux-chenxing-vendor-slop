@@ -38,7 +38,11 @@
 #define USB_GADGET_DELAYED_STATUS       0x7fff	/* Impossibly large value */
 
 /* big enough to hold our biggest descriptor */
+#ifdef CONFIG_ARCH_SSTAR
+#define USB_COMP_EP0_BUFSIZ 4096 * 4
+#else
 #define USB_COMP_EP0_BUFSIZ	4096
+#endif
 
 /* OS feature descriptor length <= 4kB */
 #define USB_COMP_EP0_OS_DESC_BUFSIZ	4096
@@ -241,6 +245,13 @@ int config_ep_by_speed_and_alt(struct usb_gadget *g, struct usb_function *f,
 int config_ep_by_speed(struct usb_gadget *g, struct usb_function *f,
 			struct usb_ep *_ep);
 
+#ifdef CONFIG_ARCH_SSTAR
+int config_ep_by_endp_desc(struct usb_gadget *g,
+			   struct usb_endpoint_descriptor *chosen_desc,
+			   struct usb_ss_ep_comp_descriptor *comp_desc,
+			   struct usb_ep *_ep);
+#endif
+
 #define	MAX_CONFIG_INTERFACES		16	/* arbitrary; max 255 */
 
 /**
@@ -412,6 +423,8 @@ extern int composite_dev_prepare(struct usb_composite_driver *composite,
 extern int composite_os_desc_req_prepare(struct usb_composite_dev *cdev,
 					 struct usb_ep *ep0);
 void composite_dev_cleanup(struct usb_composite_dev *cdev);
+void check_remote_wakeup_config(struct usb_gadget *g,
+				struct usb_configuration *c);
 
 static inline struct usb_composite_driver *to_cdriver(
 		struct usb_gadget_driver *gdrv)

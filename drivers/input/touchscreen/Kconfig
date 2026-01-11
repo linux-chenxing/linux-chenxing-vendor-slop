@@ -1379,4 +1379,10 @@ config TOUCHSCREEN_ZINITIX
 	  To compile this driver as a module, choose M here: the
 	  module will be called zinitix.
 
+config TOUCHSCREEN_SITRONIX_SPI_TOUCH
+        tristate "Sitronix SPI I/F Multi-Touch Controller"
+        depends on SPI
+        help
+          Say Y here if you have a touchscreen using sitronix.
+
 endif

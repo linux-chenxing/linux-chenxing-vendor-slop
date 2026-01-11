@@ -11,6 +11,9 @@
 #include <linux/vmalloc.h>
 #include <linux/raid/detect.h>
 #include "check.h"
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_EMMC_PARTITION)
+#include "sstar.h"
+#endif
 
 static int (*check_part[])(struct parsed_partitions *) = {
 	/*
@@ -81,6 +84,9 @@ static int (*check_part[])(struct parsed_partitions *) = {
 #endif
 #ifdef CONFIG_SYSV68_PARTITION
 	sysv68_partition,
+#endif
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_EMMC_PARTITION)
+	sstar_emmc_partition,
 #endif
 	NULL
 };
@@ -450,6 +456,11 @@ int bdev_add_partition(struct gendisk *disk, int partno, sector_t start,
 	mutex_lock(&disk->open_mutex);
 	if (!disk_live(disk)) {
 		ret = -ENXIO;
+		goto out;
+	}
+
+	if (disk->flags & GENHD_FL_NO_PART) {
+		ret = -EINVAL;
 		goto out;
 	}
 

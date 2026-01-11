@@ -1,0 +1,2 @@
+source "drivers/sstar/usb/dwc3/Kconfig"
+source "drivers/sstar/usb/phy/Kconfig"

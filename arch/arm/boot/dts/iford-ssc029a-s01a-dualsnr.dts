@@ -1,0 +1,204 @@
+/*
+* iford-ssc029a-s01a.dts- Sigmastar
+*
+* Copyright (c) [2019~2020] SigmaStar Technology.
+*
+*
+* This software is licensed under the terms of the GNU General Public
+* License version 2, as published by the Free Software Foundation, and
+* may be copied, distributed, and modified under those terms.
+*
+* This program is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License version 2 for more details.
+*
+*/
+
+ /*
+ * Memory Layout
+ * 0x20000000-0x24000000 64M Kernel
+ * 0x24000000-0x24800000 8M  system
+ * 0x24800000-0x24900000 1M  data
+ * 0x24900000-0x25000000 7M  temp0
+ * 0x25000000-0x28000000 48M temp1
+ */
+/dts-v1/;
+
+#include "iford.dtsi"
+#include "iford-camdriver.dtsi"
+#include "iford-ssc029a-s01a-padmux.dtsi"
+
+/ {
+    #address-cells = <1>;
+    #size-cells = <1>;
+    model = "IFORD SSC029A-S01A";
+    compatible = "sstar,iford";
+/*
+    memory {
+        device_type = "memory";
+        #address-cells = <2>;
+        #size-cells = <2>;
+        reg = <0x00000000 0x20000000 0x00000000 0x04000000>;
+    };
+*/
+#if IS_ENABLED(CONFIG_SSTAR_VOLTAGE_CTRL) || IS_ENABLED(CONFIG_SSTAR_VOLTAGE_IDAC_CTRL)
+    cpu0_opp_table: opp_table0 {
+        compatible = "operating-points-v2";
+        opp-shared;
+
+        opp00 {
+            opp-hz = /bits/ 64 <600000000>;
+            opp-microvolt = <790000 760000 790000>; /* <normal min max> */
+            status = "ok";
+        };
+
+        opp01 {
+            opp-hz = /bits/ 64 <700000000>;
+            opp-microvolt = <810000 780000 810000>; /* <normal min max> */
+            status = "ok";
+        };
+
+        opp02 {
+            opp-hz = /bits/ 64 <800000000>;
+            opp-microvolt = <840000 800000 840000>; /* <normal min max> */
+            status = "ok";
+        };
+
+        opp03 {
+            opp-hz = /bits/ 64 <900000000>;
+            opp-microvolt = <870000 830000 870000>; /* <normal min max> */
+            status = "ok";
+        };
+
+        opp04 {
+            opp-hz = /bits/ 64 <1000000000>;
+            opp-microvolt = <890000 860000 890000>;
+            status = "ok";
+        };
+
+        opp05 {
+            opp-hz = /bits/ 64 <1100000000>;
+            opp-microvolt = <920000 890000 920000>;
+            status = "ok";
+        };
+
+        opp06 {
+            opp-hz = /bits/ 64 <1200000000>;
+            opp-microvolt = <950000 920000 950000>;
+            status = "ok";
+        };
+    };
+#endif
+    chosen {
+        bootargs = "console=ttyS0,115200n8r androidboot.console=ttyS0 user_debug=31 root=/dev/mtdblock0 init=/linuxrc LX_MEM=0x1fee0000 mma_heap=mma_heap_name0,miu=0,sz=0xA000000,max_start_off=0x29800000 mma_memblock_remove=1 cma=2M nohz=off";
+    };
+
+#if IS_ENABLED(CONFIG_SSTAR_SDMMC)
+   // mmc aliases
+    aliases {
+          sdmmc0 = &sstar_sdmmc0; //FCIE
+          sdmmc1 = &sstar_sdmmc1; //SDIO
+    };
+#endif
+/*!!IMPORTANT!! The reserved memory must be 1MB aligned*/
+    reserved-memory {
+        #address-cells = <1>;
+        #size-cells = <1>;
+        ranges;
+
+        cma0 {
+            compatible = "shared-dma-pool";
+            reusable;
+            size = <0x01000000>;
+            alignment = <0x1000>;
+            linux,cma-default;
+        };
+    };
+
+    soc {
+        sensorif {
+            snr0_mipi_i2c = <1>;
+            snr2_mipi_i2c = <2>;
+
+            /* Config sensor 0 pad mux */
+            snr_sr0_mipi_mode         = <5>;
+            snr_sr0_mipi_rst_mode     = <1>;
+            snr_sr0_mipi_pdn_mode     = <0>;
+            snr_sr0_mipi_mclk_mode    = <1>;
+
+            /* Config sensor 2 pad mux */
+            snr_sr2_mipi_mode         = <5>;
+            snr_sr2_mipi_rst_mode     = <1>;
+            snr_sr2_mipi_pdn_mode     = <0>;
+            snr_sr2_mipi_mclk_mode    = <1>;
+
+            /* Config mclk 37.125MHz supported */
+            vif_sr0_mclk_37p125 = <1>;
+            vif_sr2_mclk_37p125 = <1>;
+
+            /* Dual sensor realtime */
+            snr_ds_rt_snr_pad   = <0 2>;   // <0 2> sensor pad 0 and sensor pad 2 for dual sensor real time mode
+            snr_ds_rt_pwm_sync  = <1>;     // <1> PWM frame sync on, <0> off
+            snr_ds_rt_pwm_pin   = <0>;     // <0> pwm0, <1> pwm1, <2> pwm2, …etc
+            snr_ds_rt_pwm_cycle = <15>;    // pwm duty cycle (Hz)
+        };
+
+         csi {
+            /* Config max lane number */
+            csi_sr0_lane_num = <2>;
+            csi_sr2_lane_num = <2>;
+            /* Config lane selection */
+            csi_sr0_lane_select = <2 1 0 3 4>;
+            csi_sr2_lane_select = <2 1 0>;
+            /* Config lane P/N swap */
+            csi_sr0_lane_pn_swap = <0 0 0 0 0>;
+            csi_sr2_lane_pn_swap = <0 0 0>;
+        };
+
+#if IS_ENABLED(CONFIG_SSTAR_VOLTAGE_IDAC_CTRL)
+        cpu_power {
+            compatible = "sstar,voltage-idac-ctrl";
+            vid_gpio = <PAD_PM_GPIO5>;
+            base_voltage = <900>;
+            init_voltage = <900>;
+            status = "ok";
+        };
+
+        core_power {
+            compatible = "sstar,voltage-idac-ctrl";
+            vid_gpio = <PAD_PM_GPIO4>;
+            base_voltage = <900>;
+            init_voltage = <900>;
+            status = "ok";
+        };
+#endif
+
+#if IS_ENABLED(CONFIG_SSTAR_DDRFREQ)
+#if 0
+        devfreq_ddr4 {
+            compatible = "sstar,devfreq-ddr4";
+            /* properties for simple_ondemand governor */
+            upthreshold = <90>;
+            downdifferential = <10>;
+            polling_ms = <1000>;
+            /* default governor */
+            governor-name = "userspace"; /* available governor: "userspace", "simple_ondemand" */
+            /* opp */
+            operating-points-v2 = <&ddr4_opp_table>;
+            status = "ok";
+
+            ddr4_opp_table: opp-table {
+                compatible = "operating-points-v2";
+                opp3199 {
+                    opp-hz = /bits/ 64 <3199000000>;
+                };
+                opp1329 {
+                    opp-hz = /bits/ 64 <1329000000>;
+                };
+            };
+        };
+#endif
+#endif
+    };
+};

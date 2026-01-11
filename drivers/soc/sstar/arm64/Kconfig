@@ -1,0 +1,55 @@
+# SPDX-License-Identifier: GPL-2.0
+#
+# Sigmastar SoC drivers
+#
+menuconfig SOC_SSTAR
+	bool "Sstar SOC drivers"
+
+if SOC_SSTAR
+config CNTVOFF_INITED
+	bool "cntvoff has inited"
+	default n
+config SSTAR_DTB_NAME
+	string "Sstar DTB name"
+	default ""
+
+config SSTAR_BUILTIN_DTB
+	bool "Sstar built-in DTB"
+	default y
+
+config MS_KERNEL_TYPE
+	string
+	default ""
+
+config SSTAR_CHIP_NAME
+	string
+	default $(SSTAR_CHIP_NAME)
+
+config SSTAR_SHORT_NAME
+	string "Short Name"
+	default ""
+
+config UIMAGE_LOAD_ADDR
+	hex "The value of load address in uImage header"
+	default 0x20200000
+
+config UIMAGE_ARCH
+	string "The CPU architecture specified in uImage header"
+	default "arm"
+
+config SSTAR_PM_SLEEP
+	bool "Sstar Support PM supend"
+	default n
+
+config SSTAR_LOWPWR_STR
+	bool "SigmaStar STR (Suspend-to-RAM) in low-power state"
+	depends on PM_SLEEP && SSTAR_PM_SLEEP
+	default n
+	help
+	  Support STR (Suspend-to-RAM) in low-power state.
+	  In that state, chip top is kept alive and most engines' clock are gated.
+	  Also, part of ananlog blocks are powered off to saving more power.
+
+source "drivers/soc/sstar/arm64/$(SSTAR_CHIP_NAME)/Kconfig"
+
+endif

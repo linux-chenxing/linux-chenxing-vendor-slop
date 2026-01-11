@@ -1675,6 +1675,15 @@ static void __init early_paging_init(const struct machine_desc *mdesc)
 	fixup_pv_table(&__pv_table_begin,
 		(&__pv_table_end - &__pv_table_begin) << 2);
 
+#if defined(CONFIG_ARCH_SSTAR)
+	/*
+	 * FIXME: I don't know why we need to call flush_cache_all here, but
+	 * without it, the kernel can't boot up successfully on PZ1, and on
+	 * FPGA environment the kernel will boot up more slowly than normal.
+	 */
+	flush_cache_all();
+#endif
+
 	/*
 	 * We changing not only the virtual to physical mapping, but also
 	 * the physical addresses used to access memory.  We need to flush

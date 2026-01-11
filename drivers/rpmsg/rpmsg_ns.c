@@ -44,8 +44,14 @@ static int rpmsg_ns_cb(struct rpmsg_device *rpdev, void *data, int len,
 
 	if (len != sizeof(*msg)) {
 		dev_err(dev, "malformed ns msg (%d)\n", len);
+        pr_info("rpmsg_ns_cb data size is %d, should be %d\n", len, sizeof(*msg));
 		return -EINVAL;
 	}
+    else
+        {
+        pr_info("rpmsg_ns_cb, name:%s, addr:0x%x", msg->name, msg->addr);
+
+        }
 
 	/* don't trust the remote processor for null terminating the name */
 	msg->name[RPMSG_NAME_SIZE - 1] = '\0';

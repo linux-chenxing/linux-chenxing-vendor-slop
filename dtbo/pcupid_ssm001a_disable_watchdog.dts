@@ -1,0 +1,10 @@
+/dts-v1/;
+/plugin/;
+
+/ {
+    compatible = "sstar_dtbo,pcupid_ssm001a_disable_watchdog";
+};
+
+&WDT {
+    status = "disabled";
+};

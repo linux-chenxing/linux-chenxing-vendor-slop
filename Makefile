@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: GPL-2.0
 VERSION = 6
 PATCHLEVEL = 1
-SUBLEVEL = 0
+SUBLEVEL = 111
 EXTRAVERSION =
-NAME = Hurr durr I'ma ninja sloth
+NAME = Curry Ramen
 
 # *DOCUMENTATION*
 # To see a list of typical targets execute "make help"
@@ -93,10 +93,17 @@ endif
 
 # If the user is running make -s (silent mode), suppress echoing of
 # commands
+# make-4.0 (and later) keep single letter options in the 1st word of MAKEFLAGS.
 
-ifneq ($(findstring s,$(filter-out --%,$(MAKEFLAGS))),)
-  quiet=silent_
-  KBUILD_VERBOSE = 0
+ifeq ($(filter 3.%,$(MAKE_VERSION)),)
+silence:=$(findstring s,$(firstword -$(MAKEFLAGS)))
+else
+silence:=$(findstring s,$(filter-out --%,$(MAKEFLAGS)))
+endif
+
+ifeq ($(silence),s)
+quiet=silent_
+KBUILD_VERBOSE = 0
 endif
 
 export quiet Q KBUILD_VERBOSE
@@ -147,6 +154,32 @@ KBUILD_EXTMOD := $(shell dirname $(KBUILD_EXTMOD).)
 endif
 
 export KBUILD_EXTMOD
+
+# SigmaStar coding style sanitize
+#
+# SSTAR_CODING_STYLE_SANITIZE is for all modules.
+# It is main switch to enable or disable lang-format/clang-tidy.
+# 0: disable coding style sanitizing.
+# 1: enable clang-format. (default)
+# 2: enable clang-tidy.
+#
+# SSTAR_CODING_STYLE_SANITIZE_MODULE is for module.
+# It can be defined in each module's makefile to enable or
+# disable clang-format/clang-tidy.
+# 1: enable clang-format.
+# 2: enable clang-tidy.
+#
+# NOTE: If the value of SSTAR_CODING_STYLE_SANITIZE is more than
+# the value of SSTAR_CODING_STYLE_SANITIZE_MODULE,
+# it can overwrite SSTAR_CODING_STYLE_SANITIZE_MODULE which defined in each module.
+ifeq ("$(origin SSTAR_CODING_STYLE_SANITIZE)", "command line")
+  SSTAR_CODING_STYLE_SANITIZE = $(SSTAR_CODING_STYLE_SANITIZE)
+endif
+ifndef SSTAR_CODING_STYLE_SANITIZE
+  SSTAR_CODING_STYLE_SANITIZE = 1
+endif
+
+export SSTAR_CODING_STYLE_SANITIZE
 
 # Kbuild will save output files in the current working directory.
 # This does not need to match to the root of the kernel source tree.
@@ -263,6 +296,9 @@ objtree		:= .
 VPATH		:= $(srctree)
 
 export building_out_of_srctree srctree objtree VPATH
+
+SSTAR_CHIP_NAME := $(strip $(shell sed -n "1p" "$(abs_srctree)/.sstar_chip.txt"))
+export SSTAR_CHIP_NAME
 
 # To make sure we do not include .config for any of the *config targets
 # catch them early, and hand them over to scripts/kconfig/Makefile
@@ -452,8 +488,7 @@ HOSTRUSTC = rustc
 HOSTPKG_CONFIG	= pkg-config
 
 KBUILD_USERHOSTCFLAGS := -Wall -Wmissing-prototypes -Wstrict-prototypes \
-			 -O2 -fomit-frame-pointer -std=gnu11 \
-			 -Wdeclaration-after-statement
+			 -O2 -fomit-frame-pointer -std=gnu11
 KBUILD_USERCFLAGS  := $(KBUILD_USERHOSTCFLAGS) $(USERCFLAGS)
 KBUILD_USERLDFLAGS := $(USERLDFLAGS)
 
@@ -538,7 +573,7 @@ LDFLAGS_MODULE  =
 CFLAGS_KERNEL	=
 RUSTFLAGS_KERNEL =
 AFLAGS_KERNEL	=
-export LDFLAGS_vmlinux =
+LDFLAGS_vmlinux =
 
 # Use USERINCLUDE when you must reference the UAPI directories only.
 USERINCLUDE    := \
@@ -618,9 +653,15 @@ export PAHOLE_FLAGS
 
 # Files to ignore in find ... statements
 
+ifeq ($(CONFIG_ARCH_SSTAR),)
+export RCS_FIND_IGNORE := \( -name SCCS -o -name BitKeeper -o -name .svn -o    \
+			  -name CVS -o -name .pc -o -name .hg -o -name .git -o -name cpufreq_cfg*.a \) \
+			  -prune -o
+else
 export RCS_FIND_IGNORE := \( -name SCCS -o -name BitKeeper -o -name .svn -o    \
 			  -name CVS -o -name .pc -o -name .hg -o -name .git \) \
 			  -prune -o
+endif
 export RCS_TAR_IGNORE := --exclude SCCS --exclude BitKeeper --exclude .svn \
 			 --exclude CVS --exclude .pc --exclude .hg --exclude .git
 
@@ -752,7 +793,7 @@ endif # KBUILD_EXTMOD
 # command line.
 # This allow a user to issue only 'make' to build a kernel including modules
 # Defaults to vmlinux, but the arch makefile usually adds further targets
-all: vmlinux
+all: sysdesc vmlinux
 
 CFLAGS_GCOV	:= -fprofile-arcs -ftest-coverage
 ifdef CONFIG_CC_IS_GCC
@@ -974,7 +1015,6 @@ endif
 ifdef CONFIG_LTO_CLANG
 ifdef CONFIG_LTO_CLANG_THIN
 CC_FLAGS_LTO	:= -flto=thin -fsplit-lto-unit
-KBUILD_LDFLAGS	+= --thinlto-cache-dir=$(extmod_prefix).thinlto-cache
 else
 CC_FLAGS_LTO	:= -flto
 endif
@@ -1010,9 +1050,6 @@ endif
 
 # arch Makefile may override CC so keep this after arch Makefile is included
 NOSTDINC_FLAGS += -nostdinc
-
-# warn about C99 declaration after statement
-KBUILD_CFLAGS += -Wdeclaration-after-statement
 
 # Variable Length Arrays (VLAs) should not be used anywhere in the kernel
 KBUILD_CFLAGS += -Wvla
@@ -1065,7 +1102,9 @@ KBUILD_CFLAGS   += -fconserve-stack
 endif
 
 # Prohibit date/time macros, which would make the build non-deterministic
+ifeq ($(CONFIG_ARCH_SSTAR),)
 KBUILD_CFLAGS   += -Werror=date-time
+endif
 
 # enforce correct pointer usage
 KBUILD_CFLAGS   += $(call cc-option,-Werror=incompatible-pointer-types)
@@ -1232,6 +1271,18 @@ vmlinux.o modules.builtin.modinfo modules.builtin: vmlinux_o
 	@:
 
 PHONY += vmlinux
+# LDFLAGS_vmlinux in the top Makefile defines linker flags for the top vmlinux,
+# not for decompressors. LDFLAGS_vmlinux in arch/*/boot/compressed/Makefile is
+# unrelated; the decompressors just happen to have the same base name,
+# arch/*/boot/compressed/vmlinux.
+# Export LDFLAGS_vmlinux only to scripts/Makefile.vmlinux.
+#
+# _LDFLAGS_vmlinux is a workaround for the 'private export' bug:
+#   https://savannah.gnu.org/bugs/?61463
+# For Make > 4.4, the following simple code will work:
+#  vmlinux: private export LDFLAGS_vmlinux := $(LDFLAGS_vmlinux)
+vmlinux: private _LDFLAGS_vmlinux := $(LDFLAGS_vmlinux)
+vmlinux: export LDFLAGS_vmlinux = $(_LDFLAGS_vmlinux)
 vmlinux: vmlinux.o $(KBUILD_LDS) modpost
 	$(Q)$(MAKE) -f $(srctree)/scripts/Makefile.vmlinux
 
@@ -1242,9 +1293,66 @@ $(sort $(KBUILD_LDS) $(KBUILD_VMLINUX_OBJS) $(KBUILD_VMLINUX_LIBS)): . ;
 filechk_kernel.release = \
 	echo "$(KERNELVERSION)$$($(CONFIG_SHELL) $(srctree)/scripts/setlocalversion $(srctree))"
 
+SSTAR_KERNEL_TYPE :=
+ifneq ($(CONFIG_SSTAR_KERNEL_TYPE),)
+SSTAR_KERNEL_TYPE=--lib_type $(CONFIG_SSTAR_KERNEL_TYPE)
+endif
+
+# Retrieve platform ID abbreviation with the following rules: UPPER_CASE(Part I+II+III)
+# Part I  : the leading charactor
+# Part II : the 1st digit
+# Part III: the the reset after 1st digit
+# for examples: foobar2m -> F2M
+SSTAR_PLATFORM_ID := $(shell echo $(SSTAR_CHIP_NAME) | sed -e 's/^\([a-zA-Z]\)[a-zA-Z]*\([0-9]*\)\(.*\)/\1\2\3/g' | tr a-z A-Z)
+
+COMMITNUMBER := g$(shell git log --format=%h -n 1 2> /dev/null)
+BRANCH_ID := $(shell git rev-parse --abbrev-ref HEAD 2> /dev/null | sed -e 's/\//_/g')
+
+GCCVERISON := $(shell $(CC) -dumpversion)
+
+#COMMITNUMBER := g$(shell git log --format=%h -n 1 2> /dev/null)
+GITVERNUM := $(shell git log --format=%H -n 1 2> /dev/null)
+#BRANCH_ID := $(shell git rev-parse --abbrev-ref HEAD 2> /dev/null | sed -e 's/\//_/g')
+BUILDCODEDATE = $(shell date +"%Y_%m_%d_%H_%M_%S")
+BUILDCODEUSER = $(shell whoami)
+
+ifeq ($(COMMITNUMBER),g)
+file := gitInformation.txt
+gitLog := $(shell /usr/bin/strings ${file})
+gitTemp := $(subst \#, ,$(gitLog))
+COMMITNUMBER := g$(word 1, $(gitTemp))
+BRANCH_ID := g$(word 2, $(gitTemp))
+endif
+
 # Store (new) KERNELRELEASE string in include/config/kernel.release
 include/config/kernel.release: FORCE
 	$(call filechk,kernel.release)
+ifneq ($(CONFIG_ARCH_SSTAR),)
+	@echo '  GCC version: $(GCCVERISON)'
+ifeq ($(SSTAR_PLATFORM_ID),)
+	@echo "ERROR!! SSTAR_PLATOFRM_ID is empty!!"; /bin/false
+else
+	@echo '  MVXV'
+	@echo '  changelist ${COMMITNUMBER}'
+	@echo '  BRANCHID   ${BRANCH_ID} '
+	@echo '  SSTAR_PLATFORM_ID: $(SSTAR_PLATFORM_ID)'
+	@python $(abs_srctree)/scripts/sstar/gen_mvxv_h.py $(abs_srctree)/drivers/sstar/include/ms_version.h --comp_id KL_LX601 \
+	--changelist $(COMMITNUMBER) --chip_id $(SSTAR_PLATFORM_ID) --branch $(BRANCH_ID) $(SSTAR_KERNEL_TYPE)
+endif
+endif
+
+# run the sysdesc python script ...
+DIR_SYSDESC_PY = $(srctree)/drivers/sstar/sysdesc
+DIR_SYSDESC_SYS = $(srctree)/drivers/sstar/sysdesc/$(SSTAR_CHIP_NAME)
+DIR_INCLUDE = $(srctree)/drivers/sstar/include/$(SSTAR_CHIP_NAME)
+
+PHONY += sysdesc
+sysdesc:
+ifdef CONFIG_SYSDESC
+	@python $(DIR_SYSDESC_PY)/PySysDesc.py $(DIR_SYSDESC_SYS)/$(CONFIG_SYSDESC_NAME)
+	@cp $(DIR_SYSDESC_SYS)/device_id.h $(DIR_INCLUDE)
+	@cp $(DIR_SYSDESC_SYS)/property_id.h $(DIR_INCLUDE)
+endif
 
 # Additional helpers built in scripts/
 # Carefully list dependencies so we do not try to build scripts twice
@@ -1272,7 +1380,7 @@ prepare0: archprepare
 # All the preparing..
 prepare: prepare0
 ifdef CONFIG_RUST
-	$(Q)$(CONFIG_SHELL) $(srctree)/scripts/rust_is_available.sh -v
+	$(Q)$(CONFIG_SHELL) $(srctree)/scripts/rust_is_available.sh
 	$(Q)$(MAKE) $(build)=rust
 endif
 
@@ -1491,6 +1599,15 @@ PHONY += dt_binding_check
 dt_binding_check: scripts_dtc
 	$(Q)$(MAKE) $(build)=Documentation/devicetree/bindings
 
+# SigmaStar dtbo image
+ifeq ($(CONFIG_ARCH_SSTAR), y)
+dtbo_image: FORCE
+	@echo 'Generate sstar dtbo image'
+	@PATH=$(PATH):/usr/bin $(srctree)/scripts/sstar/dtbo/sstar_mkdtboimage.py -c $(srctree)/dtbo/$(SSTAR_CHIP_NAME).json -o $(objtree)
+
+PHONY += dtbo_image
+endif
+
 PHONY += dt_compatible_check
 dt_compatible_check: dt_binding_check
 	$(Q)$(MAKE) $(build)=Documentation/devicetree/bindings $@
@@ -1517,6 +1634,7 @@ endif
 # *.ko are usually independent of vmlinux, but CONFIG_DEBUG_INFOBTF_MODULES
 # is an exception.
 ifdef CONFIG_DEBUG_INFO_BTF_MODULES
+KBUILD_BUILTIN := 1
 modules: vmlinux
 endif
 
@@ -1572,7 +1690,7 @@ endif # CONFIG_MODULES
 # Directories & files removed with 'make clean'
 CLEAN_FILES += include/ksym vmlinux.symvers modules-only.symvers \
 	       modules.builtin modules.builtin.modinfo modules.nsdeps \
-	       compile_commands.json .thinlto-cache rust/test rust/doc \
+	       compile_commands.json rust/test rust/doc \
 	       .vmlinux.objs .vmlinux.export.c
 
 # Directories & files removed with 'make mrproper'
@@ -1797,7 +1915,7 @@ $(DOC_TARGETS):
 # "Is Rust available?" target
 PHONY += rustavailable
 rustavailable:
-	$(Q)$(CONFIG_SHELL) $(srctree)/scripts/rust_is_available.sh -v && echo "Rust is available!"
+	$(Q)$(CONFIG_SHELL) $(srctree)/scripts/rust_is_available.sh && echo "Rust is available!"
 
 # Documentation target
 #
@@ -1868,7 +1986,7 @@ PHONY += compile_commands.json
 
 clean-dirs := $(KBUILD_EXTMOD)
 clean: rm-files := $(KBUILD_EXTMOD)/Module.symvers $(KBUILD_EXTMOD)/modules.nsdeps \
-	$(KBUILD_EXTMOD)/compile_commands.json $(KBUILD_EXTMOD)/.thinlto-cache
+	$(KBUILD_EXTMOD)/compile_commands.json
 
 PHONY += prepare
 # now expand this into a simple variable to reduce the cost of shell evaluations
@@ -1908,6 +2026,11 @@ modules: modpost
 ifneq ($(KBUILD_MODPOST_NOFINAL),1)
 	$(Q)$(MAKE) -f $(srctree)/scripts/Makefile.modfinal
 endif
+ifdef CONFIG_ARCH_SSTAR
+	@if [ -e "$(srctree)/scripts/sstar/pack_modules.sh" -a "$(KBUILD_BUILTIN)" == "1" ]; then \
+		$(srctree)/scripts/sstar/pack_modules.sh -k $(srctree); \
+	fi
+endif
 
 PHONY += modules_check
 modules_check: $(MODORDER)
@@ -1919,7 +2042,9 @@ quiet_cmd_depmod = DEPMOD  $(MODLIB)
 
 modules_install:
 	$(Q)$(MAKE) -f $(srctree)/scripts/Makefile.modinst
+ifndef modules_sign_only
 	$(call cmd,depmod)
+endif
 
 else # CONFIG_MODULES
 

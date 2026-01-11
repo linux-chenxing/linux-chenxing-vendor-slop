@@ -194,7 +194,68 @@ static const struct __extcon_info {
 		.id = EXTCON_MECHANICAL,
 		.name = "MECHANICAL",
 	},
-
+#ifdef CONFIG_ARCH_SSTAR
+    [EXTCON_HDMIRX_AUD_HEADDONE_PCM_32000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_PCM_32000,
+        .name = "HEADDONE_PCM_32",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_PCM_44100] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_PCM_44100,
+        .name = "HEADDONE_PCM_44",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_PCM_48000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_PCM_48000,
+        .name = "HEADDONE_PCM_48",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_PCM_88200] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_PCM_88200,
+        .name = "HEADDONE_PCM_88",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_PCM_96000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_PCM_96000,
+        .name = "HEADDONE_PCM_96",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_PCM_192000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_PCM_192000,
+        .name = "HEADDONE_PCM_192",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_COMP_32000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_COMP_32000,
+        .name = "HEADDONE_COMP_32",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_COMP_44100] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_COMP_44100,
+        .name = "HEADDONE_COMP_44",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_COMP_48000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_COMP_48000,
+        .name = "HEADDONE_COMP_48",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_COMP_88200] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_COMP_88200,
+        .name = "HEADDONE_COMP_88",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_COMP_96000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_COMP_96000,
+        .name = "HEADDONE_COMP_96",
+    },
+    [EXTCON_HDMIRX_AUD_HEADDONE_COMP_192000] = {
+        .type = EXTCON_TYPE_MISC,
+        .id = EXTCON_HDMIRX_AUD_HEADDONE_COMP_192000,
+        .name = "HEADDONE_COMP_192",
+    },
+#endif
 	{ /* sentinel */ }
 };
 
@@ -206,6 +267,14 @@ static const struct __extcon_info {
  * @attr_name:		"name" sysfs entry
  * @attr_state:		"state" sysfs entry
  * @attrs:		the array pointing to attr_name and attr_state for attr_g
+ * @usb_propval:	the array of USB connector properties
+ * @chg_propval:	the array of charger connector properties
+ * @jack_propval:	the array of jack connector properties
+ * @disp_propval:	the array of display connector properties
+ * @usb_bits:		the bit array of the USB connector property capabilities
+ * @chg_bits:		the bit array of the charger connector property capabilities
+ * @jack_bits:		the bit array of the jack connector property capabilities
+ * @disp_bits:		the bit array of the display connector property capabilities
  */
 struct extcon_cable {
 	struct extcon_dev *edev;

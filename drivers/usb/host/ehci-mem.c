@@ -42,12 +42,18 @@ static struct ehci_qtd *ehci_qtd_alloc (struct ehci_hcd *ehci, gfp_t flags)
 	if (qtd != NULL) {
 		ehci_qtd_init(ehci, qtd, dma);
 	}
+#ifdef CONFIG_ARCH_SSTAR
+	INCR(ehci->stats.qtd_total);
+#endif
 	return qtd;
 }
 
 static inline void ehci_qtd_free (struct ehci_hcd *ehci, struct ehci_qtd *qtd)
 {
 	dma_pool_free (ehci->qtd_pool, qtd, qtd->qtd_dma);
+#ifdef CONFIG_ARCH_SSTAR
+	INCR(ehci->stats.qtd_complete);
+#endif
 }
 
 
@@ -143,7 +149,11 @@ static int ehci_mem_init (struct ehci_hcd *ehci, gfp_t flags)
 	ehci->qtd_pool = dma_pool_create ("ehci_qtd",
 			ehci_to_hcd(ehci)->self.sysdev,
 			sizeof (struct ehci_qtd),
+#ifdef CONFIG_ARCH_SSTAR
+			128	/* byte alignment (for hw parts) */,
+#else
 			32 /* byte alignment (for hw parts) */,
+#endif
 			4096 /* can't cross 4K */);
 	if (!ehci->qtd_pool) {
 		goto fail;
@@ -153,7 +163,11 @@ static int ehci_mem_init (struct ehci_hcd *ehci, gfp_t flags)
 	ehci->qh_pool = dma_pool_create ("ehci_qh",
 			ehci_to_hcd(ehci)->self.sysdev,
 			sizeof(struct ehci_qh_hw),
+#ifdef CONFIG_ARCH_SSTAR
+			128	/* byte alignment (for hw parts) */,
+#else
 			32 /* byte alignment (for hw parts) */,
+#endif
 			4096 /* can't cross 4K */);
 	if (!ehci->qh_pool) {
 		goto fail;
@@ -167,7 +181,11 @@ static int ehci_mem_init (struct ehci_hcd *ehci, gfp_t flags)
 	ehci->itd_pool = dma_pool_create ("ehci_itd",
 			ehci_to_hcd(ehci)->self.sysdev,
 			sizeof (struct ehci_itd),
+#ifdef CONFIG_ARCH_SSTAR
+			128	/* byte alignment (for hw parts) */,
+#else
 			32 /* byte alignment (for hw parts) */,
+#endif
 			4096 /* can't cross 4K */);
 	if (!ehci->itd_pool) {
 		goto fail;
@@ -177,7 +195,11 @@ static int ehci_mem_init (struct ehci_hcd *ehci, gfp_t flags)
 	ehci->sitd_pool = dma_pool_create ("ehci_sitd",
 			ehci_to_hcd(ehci)->self.sysdev,
 			sizeof (struct ehci_sitd),
+#ifdef CONFIG_ARCH_SSTAR
+			128	/* byte alignment (for hw parts) */,
+#else
 			32 /* byte alignment (for hw parts) */,
+#endif
 			4096 /* can't cross 4K */);
 	if (!ehci->sitd_pool) {
 		goto fail;

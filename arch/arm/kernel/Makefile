@@ -3,6 +3,10 @@
 # Makefile for the linux kernel.
 #
 
+ifeq ($(CONFIG_ARCH_SSTAR),y)
+EXTRA_CFLAGS	+= -Idrivers/sstar/include
+endif
+
 CPPFLAGS_vmlinux.lds := -DTEXT_OFFSET=$(TEXT_OFFSET)
 AFLAGS_head.o        := -DTEXT_OFFSET=$(TEXT_OFFSET)
 

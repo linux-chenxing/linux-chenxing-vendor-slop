@@ -354,4 +354,10 @@ config ARCH_ZYNQMP
 	help
 	  This enables support for Xilinx ZynqMP Family
 
+config ARCH_SSTAR
+	bool "SStar ARM SoCs"
+	select SOC_SSTAR
+	help
+	  This enables support for Sigmastar ARM SoCs
+
 endmenu # "Platform selection"

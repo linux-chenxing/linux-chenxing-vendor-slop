@@ -342,7 +342,10 @@ restart:
 		goto restart;
 
 	close (fd);
-	return arg;
+	if (status < 0)
+		return NULL;
+	else
+		return arg;
 }
 
 static const char *usb_dir_find(void)

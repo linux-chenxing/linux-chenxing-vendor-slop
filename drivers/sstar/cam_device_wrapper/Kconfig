@@ -1,0 +1,4 @@
+config CAM_DEVICE_WRAPPER
+    tristate "cam device wrapper"
+    default y
+

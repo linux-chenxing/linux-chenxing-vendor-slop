@@ -761,7 +761,7 @@ static inline int notrace psz_kmsg_write_record(struct psz_context *cxt,
 		/* avoid destroying old data, allocate a new one */
 		len = zone->buffer_size + sizeof(*zone->buffer);
 		zone->oldbuf = zone->buffer;
-		zone->buffer = kzalloc(len, GFP_KERNEL);
+		zone->buffer = kzalloc(len, GFP_ATOMIC);
 		if (!zone->buffer) {
 			zone->buffer = zone->oldbuf;
 			return -ENOMEM;
@@ -873,8 +873,13 @@ static int notrace psz_pstore_write(struct pstore_record *record)
 {
 	struct psz_context *cxt = record->psi->data;
 
+#ifdef CONFIG_ARCH_PCUPID
+	if (record->type == PSTORE_TYPE_DMESG &&
+			(record->reason == KMSG_DUMP_PANIC || record->reason == KMSG_DUMP_OOPS))
+#else
 	if (record->type == PSTORE_TYPE_DMESG &&
 			record->reason == KMSG_DUMP_PANIC)
+#endif
 		atomic_set(&cxt->on_panic, 1);
 
 	/*
@@ -973,6 +978,8 @@ static ssize_t psz_kmsg_read(struct pstore_zone *zone,
 		char *buf = kasprintf(GFP_KERNEL, "%s: Total %d times\n",
 				      kmsg_dump_reason_str(record->reason),
 				      record->count);
+		if (!buf)
+			return -ENOMEM;
 		hlen = strlen(buf);
 		record->buf = krealloc(buf, hlen + size, GFP_KERNEL);
 		if (!record->buf) {

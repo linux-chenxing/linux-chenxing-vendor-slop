@@ -106,24 +106,57 @@ struct snd_pcm_ops {
 #define SNDRV_PCM_POS_XRUN		((snd_pcm_uframes_t)-1)
 
 /* If you change this don't forget to change rates[] table in pcm_native.c */
-#define SNDRV_PCM_RATE_5512		(1<<0)		/* 5512Hz */
-#define SNDRV_PCM_RATE_8000		(1<<1)		/* 8000Hz */
-#define SNDRV_PCM_RATE_11025		(1<<2)		/* 11025Hz */
-#define SNDRV_PCM_RATE_16000		(1<<3)		/* 16000Hz */
-#define SNDRV_PCM_RATE_22050		(1<<4)		/* 22050Hz */
-#define SNDRV_PCM_RATE_32000		(1<<5)		/* 32000Hz */
-#define SNDRV_PCM_RATE_44100		(1<<6)		/* 44100Hz */
-#define SNDRV_PCM_RATE_48000		(1<<7)		/* 48000Hz */
-#define SNDRV_PCM_RATE_64000		(1<<8)		/* 64000Hz */
-#define SNDRV_PCM_RATE_88200		(1<<9)		/* 88200Hz */
-#define SNDRV_PCM_RATE_96000		(1<<10)		/* 96000Hz */
-#define SNDRV_PCM_RATE_176400		(1<<11)		/* 176400Hz */
-#define SNDRV_PCM_RATE_192000		(1<<12)		/* 192000Hz */
-#define SNDRV_PCM_RATE_352800		(1<<13)		/* 352800Hz */
-#define SNDRV_PCM_RATE_384000		(1<<14)		/* 384000Hz */
+#ifdef CONFIG_ARCH_SSTAR
+#define SNDRV_PCM_RATE_5512            (1U<<0)          /* 5512Hz */
+#define SNDRV_PCM_RATE_8000            (1U<<1)          /* 8000Hz */
+#define SNDRV_PCM_RATE_11025           (1U<<2)          /* 11025Hz */
+#define SNDRV_PCM_RATE_12000           (1U<<3)          /* 12000Hz */
+#define SNDRV_PCM_RATE_16000           (1U<<4)          /* 16000Hz */
+#define SNDRV_PCM_RATE_22050           (1U<<5)          /* 22050Hz */
+#define SNDRV_PCM_RATE_24000           (1U<<6)          /* 24000Hz */
+#define SNDRV_PCM_RATE_32000           (1U<<7)          /* 32000Hz */
+#define SNDRV_PCM_RATE_44100           (1U<<8)          /* 44100Hz */
+#define SNDRV_PCM_RATE_48000           (1U<<9)          /* 48000Hz */
+#define SNDRV_PCM_RATE_64000           (1U<<10)         /* 64000Hz */
+#define SNDRV_PCM_RATE_88200           (1U<<11)         /* 88200Hz */
+#define SNDRV_PCM_RATE_96000           (1U<<12)         /* 96000Hz */
+#define SNDRV_PCM_RATE_176400          (1U<<13)         /* 176400Hz */
+#define SNDRV_PCM_RATE_192000          (1U<<14)         /* 192000Hz */
+#define SNDRV_PCM_RATE_384000	       (1U<<15)	       /* 384000Hz */
 
-#define SNDRV_PCM_RATE_CONTINUOUS	(1<<30)		/* continuous range */
-#define SNDRV_PCM_RATE_KNOT		(1<<31)		/* supports more non-continuos rates */
+#define SNDRV_PCM_RATE_CONTINUOUS      (1U<<30)         /* continuous range */
+#define SNDRV_PCM_RATE_KNOT            (1U<<31)         /* supports more non-continuos rates */
+
+#define SNDRV_PCM_RATE_8000_44100      (SNDRV_PCM_RATE_8000|SNDRV_PCM_RATE_11025|\
+                     SNDRV_PCM_RATE_12000|SNDRV_PCM_RATE_16000|\
+                     SNDRV_PCM_RATE_22050|SNDRV_PCM_RATE_24000|\
+                                        SNDRV_PCM_RATE_32000|SNDRV_PCM_RATE_44100)
+#define SNDRV_PCM_RATE_8000_48000      (SNDRV_PCM_RATE_8000_44100|SNDRV_PCM_RATE_48000)
+#define SNDRV_PCM_RATE_8000_96000      (SNDRV_PCM_RATE_8000_48000|SNDRV_PCM_RATE_64000|\
+                                        SNDRV_PCM_RATE_88200|SNDRV_PCM_RATE_96000)
+#define SNDRV_PCM_RATE_8000_192000     (SNDRV_PCM_RATE_8000_96000|SNDRV_PCM_RATE_176400|\
+                                        SNDRV_PCM_RATE_192000)
+#define SNDRV_PCM_RATE_8000_384000     (SNDRV_PCM_RATE_8000_192000|\
+                                        SNDRV_PCM_RATE_384000)
+#else
+#define SNDRV_PCM_RATE_5512		(1U<<0)		/* 5512Hz */
+#define SNDRV_PCM_RATE_8000		(1U<<1)		/* 8000Hz */
+#define SNDRV_PCM_RATE_11025		(1U<<2)		/* 11025Hz */
+#define SNDRV_PCM_RATE_16000		(1U<<3)		/* 16000Hz */
+#define SNDRV_PCM_RATE_22050		(1U<<4)		/* 22050Hz */
+#define SNDRV_PCM_RATE_32000		(1U<<5)		/* 32000Hz */
+#define SNDRV_PCM_RATE_44100		(1U<<6)		/* 44100Hz */
+#define SNDRV_PCM_RATE_48000		(1U<<7)		/* 48000Hz */
+#define SNDRV_PCM_RATE_64000		(1U<<8)		/* 64000Hz */
+#define SNDRV_PCM_RATE_88200		(1U<<9)		/* 88200Hz */
+#define SNDRV_PCM_RATE_96000		(1U<<10)	/* 96000Hz */
+#define SNDRV_PCM_RATE_176400		(1U<<11)	/* 176400Hz */
+#define SNDRV_PCM_RATE_192000		(1U<<12)	/* 192000Hz */
+#define SNDRV_PCM_RATE_352800		(1U<<13)	/* 352800Hz */
+#define SNDRV_PCM_RATE_384000		(1U<<14)	/* 384000Hz */
+
+#define SNDRV_PCM_RATE_CONTINUOUS	(1U<<30)	/* continuous range */
+#define SNDRV_PCM_RATE_KNOT		(1U<<31)	/* supports more non-continuos rates */
 
 #define SNDRV_PCM_RATE_8000_44100	(SNDRV_PCM_RATE_8000|SNDRV_PCM_RATE_11025|\
 					 SNDRV_PCM_RATE_16000|SNDRV_PCM_RATE_22050|\
@@ -136,6 +169,8 @@ struct snd_pcm_ops {
 #define SNDRV_PCM_RATE_8000_384000	(SNDRV_PCM_RATE_8000_192000|\
 					 SNDRV_PCM_RATE_352800|\
 					 SNDRV_PCM_RATE_384000)
+#endif
+
 #define _SNDRV_PCM_FMTBIT(fmt)		(1ULL << (__force int)SNDRV_PCM_FORMAT_##fmt)
 #define SNDRV_PCM_FMTBIT_S8		_SNDRV_PCM_FMTBIT(S8)
 #define SNDRV_PCM_FMTBIT_U8		_SNDRV_PCM_FMTBIT(U8)

@@ -1,0 +1,40 @@
+menuconfig SSTAR_MIU
+
+tristate "SSTAR MIU"
+
+help
+    SStar miu driver
+
+default y
+
+if SSTAR_MIU
+
+config MIU_HW_MMU
+	bool "Support HW MMU"
+	default y if SSTAR_CHIP_NAME!="ifado"
+
+config MIU_BWLA
+	bool "Support BWLA"
+	default y if SSTAR_CHIP_NAME!="ifado"
+
+config MIU_SW_QOS
+	bool "Support SW QOS"
+	default y if SSTAR_CHIP_NAME!="ifado"
+
+config MIU_UT
+    bool "sysfs:MIU ut"
+    default n
+
+config MIU_GATE
+	bool "Support CMD GATE"
+	default y if SSTAR_CHIP_NAME="pcupid"
+
+config MIU_AUTO_STR
+	bool "Support MIU AUTO STR for DDR"
+	default y if SSTAR_CHIP_NAME="pcupid"
+
+config MIU_CLK_ONOFF
+	bool "Support MIU CLK ONOFF"
+	default y if SSTAR_CHIP_NAME="pcupid"
+
+endif #SSTAR_MIU

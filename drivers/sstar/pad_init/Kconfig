@@ -1,0 +1,7 @@
+config SSTAR_PAD_INIT
+    tristate "PAD_INIT driver"
+    help
+       enable support for SigmaStar PAD_INIT driver
+
+    default y
+

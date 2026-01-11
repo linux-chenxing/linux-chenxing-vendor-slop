@@ -21,6 +21,15 @@
 
 #include "u_os_desc.h"
 
+#ifdef CONFIG_ARCH_SSTAR
+#ifdef CONFIG_WINDOWS_HELLO_SUPPORT
+#include "ms_os_desc.h"
+#endif
+
+static unsigned int update;
+module_param(update, uint, S_IRUGO | S_IWUSR);
+#endif
+
 /**
  * struct usb_os_string - represents OS String to be reported by a gadget
  * @bLength: total length of the entire descritor, always 0x12
@@ -297,6 +306,84 @@ int config_ep_by_speed(struct usb_gadget *g,
 }
 EXPORT_SYMBOL_GPL(config_ep_by_speed);
 
+#ifdef CONFIG_ARCH_SSTAR
+int config_ep_by_endp_desc(struct usb_gadget *g,
+			   struct usb_endpoint_descriptor *chosen_desc,
+			   struct usb_ss_ep_comp_descriptor *comp_desc,
+			   struct usb_ep *_ep)
+{
+	int want_comp_desc = 0;
+
+	if (!g || !_ep || !chosen_desc)
+		return -EIO;
+
+	/* select desired speed */
+	switch (g->speed) {
+	case USB_SPEED_SUPER_PLUS:
+		if (gadget_is_superspeed_plus(g)) {
+			want_comp_desc = 1;
+			break;
+		}
+		fallthrough;
+	case USB_SPEED_SUPER:
+		if (gadget_is_superspeed(g)) {
+			want_comp_desc = 1;
+			break;
+		}
+		fallthrough;
+	case USB_SPEED_HIGH:
+	default:
+		break;
+	}
+
+	/* commit results */
+	_ep->maxpacket = usb_endpoint_maxp(chosen_desc) & 0x7ff;
+	_ep->desc = chosen_desc;
+	_ep->comp_desc = NULL;
+	_ep->maxburst = 0;
+	_ep->mult = 1;
+
+	if (g->speed == USB_SPEED_HIGH && (usb_endpoint_xfer_isoc(_ep->desc) ||
+					   usb_endpoint_xfer_int(_ep->desc)))
+		_ep->mult = usb_endpoint_maxp_mult(_ep->desc);
+
+	if (!want_comp_desc)
+		return 0;
+
+	/*
+	 * Companion descriptor should follow EP descriptor
+	 * USB 3.0 spec, #9.6.7
+	 */
+	if (!comp_desc ||
+	    (comp_desc->bDescriptorType != USB_DT_SS_ENDPOINT_COMP))
+		return -EIO;
+	_ep->comp_desc = comp_desc;
+	if (g->speed >= USB_SPEED_SUPER) {
+		switch (usb_endpoint_type(_ep->desc)) {
+		case USB_ENDPOINT_XFER_ISOC:
+			/* mult: bits 1:0 of bmAttributes */
+			_ep->mult = (comp_desc->bmAttributes & 0x3) + 1;
+			fallthrough;
+		case USB_ENDPOINT_XFER_BULK:
+		case USB_ENDPOINT_XFER_INT:
+			_ep->maxburst = comp_desc->bMaxBurst + 1;
+			break;
+		default:
+			if (comp_desc->bMaxBurst != 0) {
+				struct usb_composite_dev *cdev;
+
+				cdev = get_gadget_data(g);
+				ERROR(cdev, "ep0 bMaxBurst must be 0\n");
+			}
+			_ep->maxburst = 1;
+			break;
+		}
+	}
+	return 0;
+}
+EXPORT_SYMBOL_GPL(config_ep_by_endp_desc);
+#endif
+
 /**
  * usb_add_function() - add a function to a configuration
  * @config: the configuration
@@ -511,6 +598,19 @@ static u8 encode_bMaxPower(enum usb_device_speed speed,
 		return min(val, 900U) / 8;
 }
 
+void check_remote_wakeup_config(struct usb_gadget *g,
+				struct usb_configuration *c)
+{
+	if (USB_CONFIG_ATT_WAKEUP & c->bmAttributes) {
+		/* Reset the rw bit if gadget is not capable of it */
+		if (!g->wakeup_capable && g->ops->set_remote_wakeup) {
+			WARN(c->cdev, "Clearing wakeup bit for config c.%d\n",
+			     c->bConfigurationValue);
+			c->bmAttributes &= ~USB_CONFIG_ATT_WAKEUP;
+		}
+	}
+}
+
 static int config_buf(struct usb_configuration *config,
 		enum usb_device_speed speed, void *buf, u8 type)
 {
@@ -678,6 +778,9 @@ static int bos_desc(struct usb_composite_dev *cdev)
 	struct usb_ext_cap_descriptor	*usb_ext;
 	struct usb_dcd_config_params	dcd_config_params;
 	struct usb_bos_descriptor	*bos = cdev->req->buf;
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_WINDOWS_HELLO_SUPPORT)
+	struct usb_platform_cap_descriptor *platform_cap;
+#endif
 	unsigned int			besl = 0;
 
 	bos->bLength = USB_DT_BOS_SIZE;
@@ -821,6 +924,20 @@ static int bos_desc(struct usb_composite_dev *cdev)
 		}
 	}
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_WINDOWS_HELLO_SUPPORT)
+	platform_cap = cdev->req->buf + le16_to_cpu(bos->wTotalLength);
+	bos->bNumDeviceCaps++;
+
+	le16_add_cpu(&bos->wTotalLength, USB_DT_USB_PLATFORM_CAP_SIZE);
+	platform_cap->bLength = USB_DT_USB_PLATFORM_CAP_SIZE;
+	platform_cap->bDescriptorType = USB_DT_DEVICE_CAPABILITY;
+	platform_cap->bDevCapabilityType = USB_CAP_TYPE_PLATFORM;
+	platform_cap->bReserved = 0x00;
+	memcpy(platform_cap->PlatformCapabilityUUID,
+	       USBVideoMSOS20_PlatformCapabilityUUID, 16);
+	memcpy(platform_cap->CapabilityData, USBVideoMSOS20_CapabilityData, 8);
+#endif
+
 	return le16_to_cpu(bos->wTotalLength);
 }
 
@@ -959,6 +1076,11 @@ static int set_config(struct usb_composite_dev *cdev,
 		power = min(power, 500U);
 	else
 		power = min(power, 900U);
+
+	if (USB_CONFIG_ATT_WAKEUP & c->bmAttributes)
+		usb_gadget_set_remote_wakeup(gadget, 1);
+	else
+		usb_gadget_set_remote_wakeup(gadget, 0);
 done:
 	if (power <= USB_SELF_POWER_VBUS_MAX_DRAW)
 		usb_gadget_set_selfpowered(gadget);
@@ -1029,6 +1151,10 @@ int usb_add_config(struct usb_composite_dev *cdev,
 		goto done;
 
 	status = bind(config);
+
+	if (status == 0)
+		status = usb_gadget_check_config(cdev->gadget);
+
 	if (status < 0) {
 		while (!list_empty(&config->functions)) {
 			struct usb_function		*f;
@@ -1236,6 +1362,22 @@ static int get_string(struct usb_composite_dev *cdev,
 		b->bPad = 0;
 		return sizeof(*b);
 	}
+
+#ifdef CONFIG_ARCH_SSTAR
+	if (language == 0 && id == 0xFF) {
+		unsigned char *specialStringDescritpor =
+			"Set UFU Firmware Update OK";
+		unsigned char *cbuf = buf;
+
+		len = strlen(specialStringDescritpor);
+		cbuf[1] = USB_DT_STRING;
+		memcpy(&cbuf[2], specialStringDescritpor, len);
+		cbuf[0] = len + 2;
+		update = 1;
+
+		return len + 2;
+	}
+#endif
 
 	list_for_each_entry(uc, &cdev->gstrings, list) {
 		struct usb_gadget_strings **sp;
@@ -1693,6 +1835,9 @@ composite_setup(struct usb_gadget *gadget, const struct usb_ctrlrequest *ctrl)
 	struct usb_function		*f = NULL;
 	struct usb_function		*iter;
 	u8				endp;
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_WINDOWS_HELLO_SUPPORT)
+	bool jump = false;
+#endif
 
 	if (w_length > USB_COMP_EP0_BUFSIZ) {
 		if (ctrl->bRequestType & USB_DIR_IN) {
@@ -1961,6 +2106,21 @@ unknown:
 			int				interface;
 			int				count = 0;
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_WINDOWS_HELLO_SUPPORT)
+			if (ctrl->bRequestType ==
+				    USBVideoMSOS20_bmRequestType &&
+			    ctrl->bRequest == cdev->b_vendor_code &&
+			    w_value == USBVideoMSOS20_wValue &&
+			    w_index == USBVideoMSOS20_wIndex &&
+			    w_length == USBVideoMSOS20_wLength) {
+				printk("handle microsoft binary data\n");
+				jump = true;
+				req->complete = composite_setup_complete;
+				value = w_length;
+				goto check_value;
+			}
+#endif
+
 			req = cdev->os_desc_req;
 			req->context = cdev;
 			req->complete = composite_setup_complete;
@@ -1971,7 +2131,7 @@ unknown:
 			buf[5] = 0x01;
 			switch (ctrl->bRequestType & USB_RECIP_MASK) {
 			case USB_RECIP_DEVICE:
-				if (w_index != 0x4 || (w_value >> 8))
+				if (w_index != 0x4 || (w_value & 0xff))
 					break;
 				buf[6] = w_index;
 				/* Number of ext compat interfaces */
@@ -1987,9 +2147,9 @@ unknown:
 				}
 				break;
 			case USB_RECIP_INTERFACE:
-				if (w_index != 0x5 || (w_value >> 8))
+				if (w_index != 0x5 || (w_value & 0xff))
 					break;
-				interface = w_value & 0xFF;
+				interface = w_value >> 8;
 				if (interface >= MAX_CONFIG_INTERFACES ||
 				    !os_desc_cfg->interface[interface])
 					break;
@@ -2090,6 +2250,15 @@ check_value:
 		req->length = value;
 		req->context = cdev;
 		req->zero = value < w_length;
+
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_WINDOWS_HELLO_SUPPORT)
+		if (jump) {
+			req->length = USBVideoMSOS20_wLength;
+			memcpy(req->buf, USBVideoMSOS20_DescriptorSet,
+			       req->length);
+		}
+#endif
+
 		value = composite_ep0_queue(cdev, req, GFP_ATOMIC);
 		if (value < 0) {
 			DBG(cdev, "ep_queue --> %d\n", value);
@@ -2479,7 +2648,7 @@ static const struct usb_gadget_driver composite_driver_template = {
  * Context: single threaded during gadget setup
  *
  * This function is used to register drivers using the composite driver
- * framework.  The return value is zero, or a negative errno value.
+  * framework.  The return value is zero, or a negative errno value.
  * Those values normally come from the driver's @bind method, which does
  * all the work of setting up the driver to match the hardware.
  *

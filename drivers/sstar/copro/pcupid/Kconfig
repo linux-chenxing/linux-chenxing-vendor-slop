@@ -1,0 +1,12 @@
+config SSTAR_RISCV
+	bool "SStar copro RISCV driver"
+	default y if ARCH_PIONEER5
+	default n if !ARCH_PIONEER5
+	select RPMSG
+	select RPMSG_VIRTIO
+	select SSTAR_DUALOS_DRIVER
+	select SSTAR_DUALOS_DRIVER_LEGACY
+	select SS_PROXYFS
+	help
+	  SStar copro RISCV driver
+

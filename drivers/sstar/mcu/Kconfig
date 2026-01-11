@@ -1,0 +1,2 @@
+source "drivers/sstar/mcu/$(SSTAR_CHIP_NAME)/Kconfig"
+

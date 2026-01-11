@@ -16,5 +16,9 @@ void mmc_blk_mq_recovery(struct mmc_queue *mq);
 struct work_struct;
 
 void mmc_blk_mq_complete_work(struct work_struct *work);
+#if defined(CONFIG_ARCH_SSTAR) && IS_ENABLED(CONFIG_SSTAR_MMC_PSTORE)
+void mmcpstore_register(struct mmc_card *card, const char *disk_name);
+void unregister_mmcpstore(void);
+#endif
 
 #endif

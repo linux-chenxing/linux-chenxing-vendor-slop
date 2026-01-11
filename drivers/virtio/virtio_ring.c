@@ -582,7 +582,17 @@ static inline int virtqueue_add_split(struct virtqueue *_vq,
 
 	for (n = 0; n < out_sgs; n++) {
 		for (sg = sgs[n]; sg; sg = sg_next(sg)) {
+#if defined(CONFIG_ARCH_SSTAR)
+			dma_addr_t addr;
+
+			if (_vq->vdev->config->map_virt)
+				addr = _vq->vdev->config->map_virt(_vq->vdev,
+								   data);
+			else
+				addr = vring_map_one_sg(vq, sg, DMA_TO_DEVICE);
+#else
 			dma_addr_t addr = vring_map_one_sg(vq, sg, DMA_TO_DEVICE);
+#endif
 			if (vring_mapping_error(vq, addr))
 				goto unmap_release;
 
@@ -597,7 +607,18 @@ static inline int virtqueue_add_split(struct virtqueue *_vq,
 	}
 	for (; n < (out_sgs + in_sgs); n++) {
 		for (sg = sgs[n]; sg; sg = sg_next(sg)) {
+#if defined(CONFIG_ARCH_SSTAR)
+			dma_addr_t addr;
+
+			if (_vq->vdev->config->map_virt)
+				addr = _vq->vdev->config->map_virt(_vq->vdev,
+								   data);
+			else
+				addr = vring_map_one_sg(vq, sg,
+							DMA_FROM_DEVICE);
+#else
 			dma_addr_t addr = vring_map_one_sg(vq, sg, DMA_FROM_DEVICE);
+#endif
 			if (vring_mapping_error(vq, addr))
 				goto unmap_release;
 
@@ -848,6 +869,14 @@ static void virtqueue_disable_cb_split(struct virtqueue *_vq)
 
 	if (!(vq->split.avail_flags_shadow & VRING_AVAIL_F_NO_INTERRUPT)) {
 		vq->split.avail_flags_shadow |= VRING_AVAIL_F_NO_INTERRUPT;
+
+		/*
+		 * If device triggered an event already it won't trigger one again:
+		 * no need to disable.
+		 */
+		if (vq->event_triggered)
+			return;
+
 		if (vq->event)
 			/* TODO: this is a hack. Figure out a cleaner value to write. */
 			vring_used_event(&vq->split.vring) = 0x0;
@@ -1441,7 +1470,7 @@ static inline int virtqueue_add_packed(struct virtqueue *_vq,
 		}
 	}
 
-	if (i < head)
+	if (i <= head)
 		vq->packed.avail_wrap_counter ^= 1;
 
 	/* We're using some buffers from the free list. */
@@ -1687,6 +1716,14 @@ static void virtqueue_disable_cb_packed(struct virtqueue *_vq)
 
 	if (vq->packed.event_flags_shadow != VRING_PACKED_EVENT_FLAG_DISABLE) {
 		vq->packed.event_flags_shadow = VRING_PACKED_EVENT_FLAG_DISABLE;
+
+		/*
+		 * If device triggered an event already it won't trigger one again:
+		 * no need to disable.
+		 */
+		if (vq->event_triggered)
+			return;
+
 		vq->packed.vring.driver->flags =
 			cpu_to_le16(vq->packed.event_flags_shadow);
 	}
@@ -2308,12 +2345,6 @@ EXPORT_SYMBOL_GPL(virtqueue_get_buf);
 void virtqueue_disable_cb(struct virtqueue *_vq)
 {
 	struct vring_virtqueue *vq = to_vvq(_vq);
-
-	/* If device triggered an event already it won't trigger one again:
-	 * no need to disable.
-	 */
-	if (vq->event_triggered)
-		return;
 
 	if (vq->packed_ring)
 		virtqueue_disable_cb_packed(_vq);

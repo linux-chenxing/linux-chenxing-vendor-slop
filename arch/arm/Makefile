@@ -213,6 +213,7 @@ machine-$(CONFIG_ARCH_S5PV210)		+= s5pv210
 machine-$(CONFIG_ARCH_SA1100)		+= sa1100
 machine-$(CONFIG_ARCH_RENESAS)	 	+= shmobile
 machine-$(CONFIG_ARCH_INTEL_SOCFPGA)	+= socfpga
+machine-$(CONFIG_ARCH_SSTAR)		+= sstar
 machine-$(CONFIG_ARCH_STI)		+= sti
 machine-$(CONFIG_ARCH_STM32)		+= stm32
 machine-$(CONFIG_ARCH_SUNPLUS)		+= sunplus
@@ -273,7 +274,11 @@ stack_protector_prepare: prepare0
 endif
 endif
 
+ifeq ($(CONFIG_ARCH_SSTAR), y)
+all:	$(notdir $(KBUILD_IMAGE)) uImage
+else
 all:	$(notdir $(KBUILD_IMAGE))
+endif
 
 
 archheaders:

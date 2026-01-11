@@ -1,0 +1,6 @@
+config SSTAR_THERMAL
+	tristate "Sstar thermal driver"
+	select THERMAL
+	select THERMAL_WRITABLE_TRIPS
+	select THERMAL_GOV_USER_SPACE
+	select CPU_THERMAL

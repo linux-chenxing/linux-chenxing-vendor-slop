@@ -1,0 +1,328 @@
+/*
+* pcupid-ssm001a-s01a.dts - Sigmastar
+*
+* Copyright (c) [2019~2020] SigmaStar Technology.
+*
+*
+* This software is licensed under the terms of the GNU General Public
+* License version 2, as published by the Free Software Foundation, and
+* may be copied, distributed, and modified under those terms.
+*
+* This program is distributed in the hope that it will be useful,
+* but WITHOUT ANY WARRANTY; without even the implied warranty of
+* MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+* GNU General Public License version 2 for more details.
+*
+*/
+
+ /*
+ * Memory Layout
+ * 0x20000000-0x24000000 64M Kernel
+ * 0x24000000-0x24800000 8M  system
+ * 0x24800000-0x24900000 1M  data
+ * 0x24900000-0x25000000 7M  temp0
+ * 0x25000000-0x28000000 48M temp1
+ */
+/dts-v1/;
+/* reserve for riscv rtos */
+/memreserve/ 0x26800000 0x00800000;
+#include "pcupid.dtsi"
+#include "pcupid-ssm001a-s01a-padmux.dtsi"
+
+/ {
+    #address-cells = <2>;
+    #size-cells = <2>;
+    model = "PCUPID";
+    compatible = "sstar,pcupid";
+
+    memory {
+        device_type = "memory";
+        #address-cells = <2>;
+        #size-cells = <2>;
+        reg = <0x00000000 0x20000000 0x0 0x08000000>;
+    };
+
+    chosen {
+        bootargs = "console=ttyS0,115200n8r root=/dev/mtdblock0 init=/linuxrc LX_MEM=0x20000000,0x40000000 mma_heap=mma_heap_name0,miu=0,sz=0x6000000,max_start_off=0x50000000,max_end_off=0x56000000 mma_memblock_remove=1 cma=2M nohz=off";
+    };
+
+    cpus {
+        cpu@0 {
+            operating-points-v2 = <&cpu0_opp_table>;
+        };
+    };
+
+    cpu0_opp_table: opp_table0 {
+        compatible = "operating-points-v2";
+        opp-shared;
+
+        opp00 {
+            opp-hz = /bits/ 64 <200000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp01 {
+            opp-hz = /bits/ 64 <400000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp02 {
+            opp-hz = /bits/ 64 <500000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp03 {
+            opp-hz = /bits/ 64 <600000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp04 {
+            opp-hz = /bits/ 64 <700000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp05 {
+            opp-hz = /bits/ 64 <800000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp06 {
+            opp-hz = /bits/ 64 <900000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+        opp07 {
+            opp-hz = /bits/ 64 <1000000000>;
+            opp-microvolt = <900000>;
+            opp-microvolt-L0 = <900000>;
+            opp-microvolt-L1 = <890000>;
+            opp-microvolt-L2 = <860000>;
+            opp-microvolt-L3 = <840000>;
+            status = "okay";
+        };
+
+#ifdef CONFIG_SSTAR_VOLTAGE_IDAC_CTRL
+        opp08 {
+            opp-hz = /bits/ 64 <1100000000>;
+            opp-microvolt = <920000>;
+            opp-microvolt-L0 = <920000>;
+            opp-microvolt-L1 = <900000>;
+            opp-microvolt-L2 = <880000>;
+            opp-microvolt-L3 = <860000>;
+            status = "okay";
+        };
+
+        opp09 {
+            opp-hz = /bits/ 64 <1200000000>;
+            opp-microvolt = <960000>;
+            opp-microvolt-L0 = <960000>;
+            opp-microvolt-L1 = <930000>;
+            opp-microvolt-L2 = <900000>;
+            opp-microvolt-L3 = <880000>;
+            status = "okay";
+        };
+
+        opp10 {
+            opp-hz = /bits/ 64 <1300000000>;
+            opp-microvolt = <990000>;
+            opp-microvolt-L0 = <990000>;
+            opp-microvolt-L1 = <960000>;
+            opp-microvolt-L2 = <930000>;
+            opp-microvolt-L3 = <900000>;
+            status = "okay";
+        };
+
+        opp11 {
+            opp-hz = /bits/ 64 <1400000000>;
+            opp-microvolt = <1020000>;
+            opp-microvolt-L0 = <1020000>;
+            opp-microvolt-L1 = <980000>;
+            opp-microvolt-L2 = <960000>;
+            opp-microvolt-L3 = <930000>;
+            status = "okay";
+        };
+
+        opp12 {
+            opp-hz = /bits/ 64 <1500000000>;
+            opp-microvolt = <1070000>;
+            opp-microvolt-L0 = <1070000>;
+            opp-microvolt-L1 = <1030000>;
+            opp-microvolt-L2 = <1000000>;
+            opp-microvolt-L3 = <970000>;
+            status = "okay";
+        };
+
+        opp13 {
+            opp-hz = /bits/ 64 <1600000000>;
+            opp-microvolt = <1100000>;
+            opp-microvolt-L0 = <1100000>;
+            opp-microvolt-L1 = <1070000>;
+            opp-microvolt-L2 = <1030000>;
+            opp-microvolt-L3 = <1000000>;
+            status = "okay";
+        };
+
+        opp14 {
+            opp-hz = /bits/ 64 <1700000000>;
+            opp-microvolt = <1150000>;
+            opp-microvolt-L0 = <1150000>;
+            opp-microvolt-L1 = <1100000>;
+            opp-microvolt-L2 = <1070000>;
+            opp-microvolt-L3 = <1050000>;
+            status = "okay";
+        };
+
+        opp15 {
+            opp-hz = /bits/ 64 <1800000000>;
+            opp-microvolt = <1200000>;
+            opp-microvolt-L0 = <1200000>;
+            opp-microvolt-L1 = <1150000>;
+            opp-microvolt-L2 = <1120000>;
+            opp-microvolt-L3 = <1090000>;
+            status = "okay";
+        };
+#endif
+    };
+
+    // mmc aliases
+    aliases {
+        // FCIE
+        sdmmc0 = &sstar_sdmmc0;
+        // SDIO
+        sdmmc1 = &sstar_sdmmc1;
+    };
+
+    soc {
+#ifdef CONFIG_SSTAR_VOLTAGE_IDAC_CTRL
+        core_power {
+            compatible = "sstar,voltage-idac-ctrl";
+            vid_gpio = <PAD_PM_GPIO4>;
+            base_voltage = <1000>;
+            status = "disabled";
+        };
+
+        cpu_power {
+            compatible = "sstar,voltage-idac-ctrl";
+            vid_gpio = <PAD_PM_GPIO5>;
+            base_voltage = <1000>;
+            status = "okay";
+        };
+#endif
+
+        cpufreq: cpufreq {
+            compatible = "sstar,cpufreq";
+            clocks = <&CLK_sar>; // use for cpu temperature
+            status = "okay";
+#ifdef CONFIG_CAM_CLK
+            camclk = <CAMCLK_cpupll_clk>;
+#endif
+        };
+
+#ifdef CONFIG_SSTAR_SELECT_EMMC
+        sstar_sdmmc0: sstar_sdmmc0 {
+            max-frequency = <200000000>;
+            non-removable;
+            broken-cd;
+            cap-mmc-highspeed;
+            mmc-hs200-1_8v;
+            mmc-hs400-1_8v;
+            no-sdio;
+            no-sd;
+            //no-mmc;
+            fake-cdz = /bits/ 8 <1>;
+        };
+#else
+        sstar_sdmmc0: sstar_sdmmc0 {
+            //non-removable;
+            //broken-cd;
+            cap-sd-highspeed;
+            //cap-sdio-irq;
+            no-sdio;
+            //no-sd;
+            no-mmc;
+            fake-cdz = /bits/ 8 <0>;
+        };
+#endif
+
+        sstar_sdmmc1: sstar_sdmmc1 {
+            //non-removable;
+            //broken-cd;
+            cap-sd-highspeed;
+            //cap-sdio-irq;
+            //no-sdio;
+            no-sd;
+            no-mmc;
+            fake-cdz = /bits/ 8 <0>;
+        };
+    };
+
+/*!!IMPORTANT!! The reserved memory must be 1MB aligned*/
+    reserved-memory {
+        #address-cells = <2>;
+        #size-cells = <2>;
+        ranges;
+
+        cma0 {
+            compatible = "shared-dma-pool";
+            reusable;
+            size = <0x01000000>;
+            alignment = <0x0 0x1000>;
+            linux,cma-default;
+        };
+    };
+};
+
+&i2c4 {
+    goodix_gt911@5d{
+        compatible = "goodix,gt911";
+        reg = <0x5D>;
+        reset = <PAD_SAR_ADC0_01>;
+        irq = <PAD_SAR_ADC0_02>;
+        interrupts-extended = <&sstar_gpi_intc INT_GPI_FIQ_PAD_SAR_ADC0_02>;
+        interrupt-names = "goodix_int";
+    };
+};
+
+&sstar_ehci0 {
+    gpio_vbus_power = <PAD_PM_GPIO3>;
+};
+
+&sstar_ehci1 {
+    gpio_vbus_power = <PAD_PM_GPIO6>;
+};
+

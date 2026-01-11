@@ -66,6 +66,10 @@ struct virtproc_info {
 	struct mutex endpoints_lock;
 	wait_queue_head_t sendq;
 	atomic_t sleepers;
+#if defined(CONFIG_ARCH_SSTAR)
+	rpmsg_device_type_t dev_type;
+	int dev_id;
+#endif
 };
 
 /* The feature bitmap for virtio rpmsg */
@@ -378,6 +382,7 @@ static void virtio_rpmsg_release_device(struct device *dev)
 	struct rpmsg_device *rpdev = to_rpmsg_device(dev);
 	struct virtio_rpmsg_channel *vch = to_virtio_rpmsg_channel(rpdev);
 
+	kfree(rpdev->driver_override);
 	kfree(vch);
 }
 
@@ -428,6 +433,11 @@ static struct rpmsg_device *__rpmsg_create_channel(struct virtproc_info *vrp,
 
 	rpdev->dev.parent = &vrp->vdev->dev;
 	rpdev->dev.release = virtio_rpmsg_release_device;
+	rpdev->max_payload_length = vrp->buf_size - sizeof(struct rpmsg_hdr);
+#if defined(CONFIG_ARCH_SSTAR)
+	rpdev->type = vrp->dev_type;
+	rpdev->dev_id = vrp->dev_id;
+#endif
 	ret = rpmsg_register_device(rpdev);
 	if (ret)
 		return NULL;
@@ -883,6 +893,10 @@ static int rpmsg_probe(struct virtio_device *vdev)
 		return -ENOMEM;
 
 	vrp->vdev = vdev;
+#if defined(CONFIG_ARCH_SSTAR)
+	vrp->dev_type = vdev->id.vendor >> 16;
+	vrp->dev_id = vdev->id.vendor & 0x0000ffff;
+#endif
 
 	idr_init(&vrp->endpoints);
 	mutex_init(&vrp->endpoints_lock);
@@ -911,13 +925,22 @@ static int rpmsg_probe(struct virtio_device *vdev)
 
 	total_buf_space = vrp->num_bufs * vrp->buf_size;
 
+	bufs_va = virtio_alloc_buffer(vdev, total_buf_space);
+	if (!bufs_va) {
 	/* allocate coherent memory for the buffers */
-	bufs_va = dma_alloc_coherent(vdev->dev.parent,
+		if (!vdev->mem_virt) {
+			bufs_va = dma_alloc_coherent(vdev->dev.parent->parent,
 				     total_buf_space, &vrp->bufs_dma,
 				     GFP_KERNEL);
-	if (!bufs_va) {
-		err = -ENOMEM;
-		goto vqs_del;
+		} else {
+			bufs_va = vdev->mem_virt + 0x8000;
+			vrp->bufs_dma = vdev->mem_phys + 0x8000;
+		}
+
+		if (!bufs_va) {
+			err = -ENOMEM;
+			goto vqs_del;
+		}
 	}
 
 	dev_dbg(&vdev->dev, "buffers: va %pK, dma %pad\n",
@@ -1001,8 +1024,12 @@ static int rpmsg_probe(struct virtio_device *vdev)
 free_ctrldev:
 	rpmsg_virtio_del_ctrl_dev(rpdev_ctrl);
 free_coherent:
-	dma_free_coherent(vdev->dev.parent, total_buf_space,
+	if (!vrp->bufs_dma) {
+		virtio_free_buffer(vdev, bufs_va, total_buf_space);
+	} else if (!vdev->mem_virt) {
+		dma_free_coherent(vdev->dev.parent->parent, total_buf_space,
 			  bufs_va, vrp->bufs_dma);
+	}
 vqs_del:
 	vdev->config->del_vqs(vrp->vdev);
 free_vrp:
@@ -1033,8 +1060,12 @@ static void rpmsg_remove(struct virtio_device *vdev)
 
 	vdev->config->del_vqs(vrp->vdev);
 
-	dma_free_coherent(vdev->dev.parent, total_buf_space,
+	if (!vrp->bufs_dma) {
+		virtio_free_buffer(vdev, vrp->rbufs, total_buf_space);
+	} else {
+		dma_free_coherent(vdev->dev.parent->parent, total_buf_space,
 			  vrp->rbufs, vrp->bufs_dma);
+	}
 
 	kfree(vrp);
 }

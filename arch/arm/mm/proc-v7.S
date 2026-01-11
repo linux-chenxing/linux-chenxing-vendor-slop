@@ -481,6 +481,10 @@ __v7_pj4b_setup:
 
 #endif /* CONFIG_CPU_PJ4B */
 
+#ifdef CONFIG_ARCH_SSTAR
+__v7_ca35_setup:
+#endif
+
 __v7_setup:
 	do_invalidate_l1
 
@@ -811,6 +815,15 @@ __krait_proc_info:
 	 */
 	__v7_proc __krait_proc_info, __v7_setup, hwcaps = HWCAP_IDIV | HWCAP_VFPv4
 	.size	__krait_proc_info, . - __krait_proc_info
+
+#ifdef CONFIG_ARCH_SSTAR
+	/* ARM Ltd. Cortex A35 processor */
+__v7_ca35_proc_info:
+	.long	0x411fd040		@ Required ID value
+	.long	0xffffffff		@ Mask for ID
+	__v7_proc __v7_ca35_proc_info, __v7_ca35_setup
+	.size	__v7_ca35_proc_info, . - __v7_ca35_proc_info
+#endif
 
 	/*
 	 * Match any ARMv7 processor core.

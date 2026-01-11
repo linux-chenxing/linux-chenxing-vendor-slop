@@ -1,0 +1,32 @@
+menuconfig SSTAR_PMIC
+    bool "Sstar PMIC control"
+    default n
+
+
+config SSTAR_PMIC
+    bool "Sstar PMIC driver"
+    select PWM
+    select RTC_CLASS
+    help
+        enable support for PMIC driver
+
+config SSTAR_PMIC_ICP1301
+    bool "Support ICP1301 PMIC driver"
+    depends on SSTAR_PMIC
+    default y
+    help
+        Support laiyuan ICP1301 PMIC driver
+
+config SSTAR_PMIC_IP6103
+    bool "Support IP6103 PMIC driver"
+    depends on SSTAR_PMIC
+    default y
+    help
+        Support IP6103 PMIC driver
+
+config SSTAR_PMIC_IDAC
+    bool "Support IDAC driver"
+    depends on SSTAR_PMIC
+    default y
+    help
+        Support sstar IDAC driver

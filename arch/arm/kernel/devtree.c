@@ -24,6 +24,18 @@
 #include <asm/mach/arch.h>
 #include <asm/mach-types.h>
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_BUILTIN_DTB)
+extern void *builtin_dtb_start;
+#ifdef CONFIG_FB_DTS_SKIP_ATAGS_TO_FDT
+/* 1 if it is not an error if initrd_start < memory_start */
+extern int initrd_below_start_ok;
+/* free_initrd_mem always gets called with the next two as arguments.. */
+extern unsigned long initrd_start, initrd_end;
+#else
+extern u32 builtin_dtb_size;
+extern int early_atags_to_fdt(void *atag_list, void *fdt, int total_space);
+#endif
+#endif
 
 #ifdef CONFIG_SMP
 extern struct of_cpu_method __cpu_method_of_table[];
@@ -200,9 +212,19 @@ const struct machine_desc * __init setup_machine_fdt(void *dt_virt)
 	MACHINE_END
 
 	mdesc_best = &__mach_desc_GENERIC_DT;
-
+#if !defined(CONFIG_ARCH_SSTAR) || !defined(CONFIG_SSTAR_BUILTIN_DTB)
 	if (!dt_virt || !early_init_dt_verify(dt_virt))
 		return NULL;
+#else
+	if (!dt_virt || !early_init_dt_verify(dt_virt)) {
+		if (early_init_dt_verify(builtin_dtb_start)) {
+			if ((!dt_virt) ||
+			    (!early_atags_to_fdt(dt_virt, builtin_dtb_start,
+						 builtin_dtb_size)))
+				early_print("early_atags_to_fdt() success\n");
+		}
+	}
+#endif
 
 	mdesc = of_flat_dt_match_machine(mdesc_best, arch_get_next_mach);
 

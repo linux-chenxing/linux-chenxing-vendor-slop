@@ -3,6 +3,10 @@
 # Makefile for the linux kernel.
 #
 
+#ifdef CONFIG_ARCH_SSTAR
+EXTRA_CFLAGS += -I$(srctree)/drivers/sstar/include
+#endif
+
 CFLAGS_armv8_deprecated.o := -I$(src)
 
 CFLAGS_REMOVE_ftrace.o = $(CC_FLAGS_FTRACE)

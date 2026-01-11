@@ -46,6 +46,10 @@
 #include <asm/alternative.h>
 #include <asm/xen/swiotlb-xen.h>
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_MMAHEAP)
+extern void __init deal_with_reserve_mma_heap(void);
+#endif
+
 /*
  * We need to be able to catch inadvertent references to memstart_addr
  * that occur (potentially in generic code) before arm64_memblock_init()
@@ -388,6 +392,14 @@ void __init arm64_memblock_init(void)
 	}
 
 	early_init_fdt_scan_reserved_mem();
+
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_MMAHEAP)
+	/*
+	 * First reserve for sstar. Do not place deal_with_reserve_mma_heap()
+	 * in the end of arm64_memblock_init().
+	 */
+	deal_with_reserve_mma_heap();
+#endif
 
 	if (!defer_reserve_crashkernel())
 		reserve_crashkernel();

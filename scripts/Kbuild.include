@@ -158,7 +158,9 @@ newer-prereqs = $(filter-out $(PHONY),$?)
 
 # It is a typical mistake to forget the FORCE prerequisite. Check it here so
 # no more breakage will slip in.
+ifeq ($(CONFIG_ARCH_SSTAR),)
 check-FORCE = $(if $(filter FORCE, $^),,$(warning FORCE prerequisite is missing))
+endif
 
 if-changed-cond = $(newer-prereqs)$(cmd-check)$(check-FORCE)
 
@@ -172,10 +174,18 @@ cmd_and_savecmd =                                                            \
 # Execute the command and also postprocess generated .d dependencies file.
 if_changed_dep = $(if $(if-changed-cond),$(cmd_and_fixdep),@:)
 
+ifeq ($(SSTAR_CODING_STYLE_SANITIZE),0)
 cmd_and_fixdep =                                                             \
 	$(cmd);                                                              \
 	scripts/basic/fixdep $(depfile) $@ '$(make-cmd)' > $(dot-target).cmd;\
 	rm -f $(depfile)
+else
+cmd_and_fixdep =                                                             \
+	$(cmd);                                                              \
+	scripts/basic/fixdep $(depfile) $@ '$(make-cmd)' > $(dot-target).cmd;\
+	rm -f $(depfile);                                                    \
+	$(srctree)/scripts/sstar/coding_style_sanitize.py -l $(SSTAR_CODING_STYLE_SANITIZE) -f $(dot-target).cmd;
+endif
 
 # Usage: $(call if_changed_rule,foo)
 # Will check if $(cmd_foo) or any of the prerequisites changed,

@@ -83,6 +83,10 @@ static struct resource mem_res[] = {
  */
 u64 __cacheline_aligned boot_args[4];
 
+#ifdef CONFIG_ARCH_SSTAR
+extern void __init prom_meminit(void);
+#endif
+
 void __init smp_setup_processor_id(void)
 {
 	u64 mpidr = read_cpuid_mpidr() & MPIDR_HWID_BITMASK;
@@ -178,6 +182,12 @@ asmlinkage void __init early_fdt_map(u64 dt_phys)
 	early_fdt_ptr = fixmap_remap_fdt(dt_phys, &fdt_size, PAGE_KERNEL);
 }
 
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_BUILTIN_DTB)
+#define FDT_VIRT(physbase) ((void *)(__fix_to_virt(FIX_FDT) | (physbase) % PMD_SIZE))
+extern void *builtin_dtb_start;
+extern unsigned int builtin_dtb_size;
+extern int early_atags_to_fdt(void *atag_list, void *fdt, int total_space);
+#endif
 static void __init setup_machine_fdt(phys_addr_t dt_phys)
 {
 	int size;
@@ -186,6 +196,21 @@ static void __init setup_machine_fdt(phys_addr_t dt_phys)
 
 	if (dt_virt)
 		memblock_reserve(dt_phys, size);
+
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_BUILTIN_DTB)
+	/* When using builtin dtb, there is no dtb image passed to kernel.
+	 * The atags which come from uboot, is mapping to the FDT area.
+	 * We use atags to parse the bootargs. If it exists, then replacing
+	 * the bootargs in the dtb. If not, do nothing.
+	 */
+	dt_virt = FDT_VIRT(dt_phys);
+	if (dt_virt && !early_atags_to_fdt(dt_virt, builtin_dtb_start, builtin_dtb_size)) {
+		pr_info("early_atags_to_fdt() success\n");
+	}
+
+	/* Use the builtin dtb */
+	dt_virt = builtin_dtb_start;
+#endif
 
 	if (!dt_virt || !early_init_dt_scan(dt_virt)) {
 		pr_crit("\n"
@@ -312,6 +337,10 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	jump_label_init();
 	parse_early_param();
 
+#ifdef CONFIG_ARCH_SSTAR
+	prom_meminit();
+#endif
+
 	/*
 	 * Unmask asynchronous aborts and fiq after bringing up possible
 	 * earlycon. (Report possible System Errors once we can report this
@@ -359,9 +388,6 @@ void __init __no_sanitize_address setup_arch(char **cmdline_p)
 	init_bootcpu_ops();
 	smp_init_cpus();
 	smp_build_mpidr_hash();
-
-	/* Init percpu seeds for random tags after cpus are set up. */
-	kasan_init_sw_tags();
 
 #ifdef CONFIG_ARM64_SW_TTBR0_PAN
 	/*

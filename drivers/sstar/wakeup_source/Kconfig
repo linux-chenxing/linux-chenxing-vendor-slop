@@ -1,0 +1,3 @@
+config SSTAR_WAKEUP_SOURCE
+    tristate "SStar wakeup source"
+    default n

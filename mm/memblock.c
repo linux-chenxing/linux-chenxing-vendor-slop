@@ -175,8 +175,9 @@ static inline phys_addr_t memblock_cap_size(phys_addr_t base, phys_addr_t *size)
 /*
  * Address comparison utilities
  */
-static unsigned long __init_memblock memblock_addrs_overlap(phys_addr_t base1, phys_addr_t size1,
-				       phys_addr_t base2, phys_addr_t size2)
+unsigned long __init_memblock
+memblock_addrs_overlap(phys_addr_t base1, phys_addr_t size1, phys_addr_t base2,
+		       phys_addr_t size2)
 {
 	return ((base1 < (base2 + size2)) && (base2 < (base1 + size1)));
 }
@@ -319,9 +320,16 @@ static phys_addr_t __init_memblock memblock_find_in_range_node(phys_addr_t size,
  * Return:
  * Found address on success, 0 on failure.
  */
+#if defined(CONFIG_ARCH_SSTAR) && defined(CONFIG_SSTAR_MMAHEAP)
+phys_addr_t __init_memblock memblock_find_in_range(phys_addr_t start,
+						   phys_addr_t end,
+						   phys_addr_t size,
+						   phys_addr_t align)
+#else
 static phys_addr_t __init_memblock memblock_find_in_range(phys_addr_t start,
 					phys_addr_t end, phys_addr_t size,
 					phys_addr_t align)
+#endif
 {
 	phys_addr_t ret;
 	enum memblock_flags flags = choose_memblock_flags();

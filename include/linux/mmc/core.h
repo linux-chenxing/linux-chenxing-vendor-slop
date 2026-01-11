@@ -167,6 +167,9 @@ struct mmc_request {
 	const struct bio_crypt_ctx *crypto_ctx;
 	int			crypto_key_slot;
 #endif
+#if defined(CONFIG_ARCH_SSTAR) && IS_ENABLED(CONFIG_SSTAR_MMC_PSTORE)
+	bool	use_polling;
+#endif
 };
 
 struct mmc_card;

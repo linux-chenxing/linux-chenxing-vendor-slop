@@ -206,6 +206,13 @@ config MTD_PARTITIONED_MASTER
 	  the parent of the partition device be the master device, rather than
 	  what lies behind the master.
 
+if ARCH_SSTAR
+config SKIP_SQUASHFS_BAD_BLOCK
+	bool "Support skip squashfs partition bad block"
+	depends on MTD
+	default y
+endif
+
 source "drivers/mtd/chips/Kconfig"
 
 source "drivers/mtd/maps/Kconfig"

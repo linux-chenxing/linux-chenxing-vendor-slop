@@ -25,6 +25,23 @@
 
 #include "mm.h"
 
+#ifdef CONFIG_ARCH_PCUPID
+
+/* Below info come from ./drivers/sstar/include/ms_platform.h */
+#define MS_IO_OFFSET 0xDE000000
+
+#define IO_PHYS 0x1F000000
+#define IO_VIRT (IO_PHYS + IO_OFFSET) // from IO_ADDRESS(x)
+#define IO_OFFSET (MS_IO_OFFSET)
+#define IO_SIZE 0x00400000
+
+#define GIC_PHYS 0x16000000
+#define GIC_VIRT (GIC_PHYS + GIC_OFFSET) // from IO_ADDRESS(x)
+#define GIC_OFFSET (MS_IO_OFFSET)
+#define GIC_SIZE 0x00100000
+
+#endif
+
 static pgd_t tmp_pgd_table[PTRS_PER_PGD] __initdata __aligned(PGD_SIZE);
 
 pmd_t tmp_pmd_table[PTRS_PER_PMD] __page_aligned_bss;
@@ -243,6 +260,14 @@ void __init kasan_init(void)
 	kasan_populate_early_shadow(kasan_mem_to_shadow((void *)VMALLOC_END),
 				    kasan_mem_to_shadow((void *)-1UL) + 1);
 
+#ifdef CONFIG_ARCH_PCUPID
+	kasan_populate_early_shadow(
+		kasan_mem_to_shadow((void *)(IO_VIRT)),
+		kasan_mem_to_shadow((void *)(IO_VIRT + IO_SIZE)));
+	kasan_populate_early_shadow(
+		kasan_mem_to_shadow((void *)(GIC_VIRT)),
+		kasan_mem_to_shadow((void *)(GIC_VIRT + GIC_SIZE)));
+#endif
 	for_each_mem_range(i, &pa_start, &pa_end) {
 		void *start = __va(pa_start);
 		void *end = __va(pa_end);

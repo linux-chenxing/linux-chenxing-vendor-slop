@@ -947,6 +947,21 @@ struct usb_ss_container_id_descriptor {
 
 #define USB_DT_USB_SS_CONTN_ID_SIZE	20
 
+#if defined(ARCH_SSTAR) && defined(WINDOWS_HELLO_SUPPORT)
+#define USB_CAP_TYPE_PLATFORM 5
+
+struct usb_platform_cap_descriptor {
+	__u8 bLength;
+	__u8 bDescriptorType;
+	__u8 bDevCapabilityType;
+	__u8 bReserved;
+	__u8 PlatformCapabilityUUID[16];
+	__u8 CapabilityData[8];
+} __attribute__((packed));
+
+#define USB_DT_USB_PLATFORM_CAP_SIZE 0x1C
+#endif
+
 /*
  * SuperSpeed Plus USB Capability descriptor: Defines the set of
  * SuperSpeed Plus USB specific device level capabilities

@@ -1,0 +1,26 @@
+config SS_DUALOS
+	select SSTAR_DUALOS_DRIVER_LEGACY
+	bool "SStar Dual-OS"
+
+choice
+	prompt "Select types of SStar Dual-OS"
+	depends on SS_DUALOS
+
+	config LH_RTOS
+		bool "Enable Hypervisor" if ARCH_MULTI_V7
+		help
+		  Enable LH + RTOS.
+
+	config SS_AMP
+		bool "Enable SStar AMP" if ARCH_MULTI_V7
+		help
+		  Enable SStar AMP.
+endchoice
+
+config SSTAR_DUALOS_DRIVER_LEGACY
+	bool "SStar Dual-OS driver"
+
+config DISABLE_DUALOS_NODE
+	bool "Disable Dual-OS node"
+	depends on SSTAR_DUALOS_DRIVER_LEGACY
+	default n

@@ -143,6 +143,7 @@ KBUILD_CFLAGS += -DKASAN_SHADOW_SCALE_SHIFT=$(KASAN_SHADOW_SCALE_SHIFT)
 KBUILD_CPPFLAGS += -DKASAN_SHADOW_SCALE_SHIFT=$(KASAN_SHADOW_SCALE_SHIFT)
 KBUILD_AFLAGS += -DKASAN_SHADOW_SCALE_SHIFT=$(KASAN_SHADOW_SCALE_SHIFT)
 
+core-y		+= arch/arm64/
 libs-y		:= arch/arm64/lib/ $(libs-y)
 libs-$(CONFIG_EFI_STUB) += $(objtree)/drivers/firmware/efi/libstub/lib.a
 
@@ -155,9 +156,19 @@ else
 KBUILD_IMAGE	:= $(boot)/vmlinuz.efi
 endif
 
+ifeq ($(CONFIG_ARCH_SSTAR),)
 all:	$(notdir $(KBUILD_IMAGE))
+else
+all:	Image.gz uImage Image.xz uImage.xz
 
+uImage: Image
+	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
 
+uImage.%: Image.%
+	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
+endif
+
+vmlinuz.efi: Image
 Image vmlinuz.efi: vmlinux
 	$(Q)$(MAKE) $(build)=$(boot) $(boot)/$@
 

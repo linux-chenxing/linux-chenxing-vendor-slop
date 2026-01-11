@@ -60,6 +60,11 @@ static inline void arch_local_irq_disable(void)
 		: "memory");
 }
 
+#ifdef CONFIG_ARCH_SSTAR
+#define local_fiq_enable()	asm("msr	daifclr, #1" : : : "memory")
+#define local_fiq_disable()	asm("msr	daifset, #1" : : : "memory")
+#endif
+
 /*
  * Save the current interrupt enable state.
  */
